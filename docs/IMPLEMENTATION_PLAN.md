@@ -1,12 +1,249 @@
-# MyDreamWedding — V1 Implementation Plan
+# MyDreamWedding V1 implementation plan
 
-This plan translates [PRD.md](PRD.md), [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md), [DATABASE_DESIGN.md](DATABASE_DESIGN.md), [API_DESIGN.md](API_DESIGN.md), and the Google Stitch design system (`projects/10709260713851095565`) into incremental, verifiable implementation phases.
+Use **Phase 01** through **Phase 41** for day-to-day work. The original PRD stages 0–7 are called milestones here. Their detailed requirements follow the checklist. All phases begin unchecked because the repository contains specifications only.
 
-> **Working Rule:** Implement and verify one phase at a time. Each phase must pass TypeScript typechecking, linting, and its unit/integration tests before moving to the next phase.
+## How to run one phase
 
----
+1. Pick the first unchecked phase. Read its milestone below, [PRD](PRD.md), [architecture](SYSTEM_DESIGN.md), [database](DATABASE_DESIGN.md), [API](API_DESIGN.md) and [project rules](../AGENTS.md). Compare UI work with Stitch project `10709260713851095565`.
+2. Implement only that row, including related indexes, validation, services, thin handlers, UI states and automated tests. Each phase depends on all earlier rows. Keep unfinished actions out of navigation.
+3. Run `npm run typecheck`, `npm run lint` and `npm test` plus the listed checks. Run `npm run build` at milestone boundaries. Use an isolated MongoDB replica set for transaction tests and mocked providers until preview verification.
+4. If anything fails, leave the box open and fix it before advancing. Otherwise tick the box, review the staged diff and use the suggested Git subject. Record commands, results and relevant screenshots in the commit body or GitHub PR. Never include credentials or live invitation links.
 
-## Phase 0: Project Scaffolding, Core Infrastructure & Design System
+## Decisions to settle before implementation
+
+- **Before Phase 22** — The API lists `POST /api/internal/jobs/email`. Project rules specify `/api/internal/cron/process-emails`. Use the project path, verify the scheduler HTTP method, align the API and deployment configuration and test the authenticated trigger. Avoid duplicate worker endpoints.
+- **Before Phase 30** — API section 83 proposes cover endpoints. Define confirmation and ownership checks before wiring PATCH. Accept only a server-verified final object for the current wedding and target.
+- **Before Phase 35** — A hash alone cannot reconstruct a QR link. Specify a reproducible high-entropy gallery token (for example, a dedicated server-keyed HMAC over a random per-gallery seed), store only its lookup hash and non-secret derivation metadata, and test link stability across restarts and key changes. Keep guest invitation tokens separate.
+- Apply the dated organiser photo clarifications at the end of the API, database and architecture documents to phases 32–34. Preserve the documented photo deletion response exception.
+
+## Execution checklist
+
+### Milestone 0 — Foundation
+
+- [ ] **Phase 01 — Bootstrap**<br>
+  Set up Next.js App Router, strict TypeScript, Tailwind, ESLint, Vitest, React Testing Library and npm scripts. Add a CI check and lockfile.<br>
+  **Verify** — Clean install, render a test page and run a production build.<br>
+  **Commit** — `chore(repo): scaffold Next.js and automated checks`
+
+- [ ] **Phase 02 — Runtime configuration**<br>
+  Add the environment template, server-only Zod configuration, cached Mongoose connection and isolated replica-set test fixtures.<br>
+  **Verify** — Reject missing configuration without printing secrets. Reuse connections and roll back a fixture transaction.<br>
+  **Commit** — `feat(server): validate configuration and connect to MongoDB`
+
+- [ ] **Phase 03 — HTTP contracts**<br>
+  Implement typed envelopes, domain errors, body and query parsing, ObjectId checks and pagination helpers.<br>
+  **Verify** — Assert exact status, headers and JSON for malformed, missing and valid inputs.<br>
+  **Commit** — `feat(api): standardize validation and response envelopes`
+
+- [ ] **Phase 04 — Request protection**<br>
+  Implement password hashing, random tokens, HMAC, redacted logs, MongoDB rate counters and mutation origin checks.<br>
+  **Verify** — Exercise counter races, expiry, forbidden origins and redaction of cookies, paths and signed URLs.<br>
+  **Commit** — `feat(server): add request safeguards and token utilities`
+
+- [ ] **Phase 05 — Visual foundation**<br>
+  Create Stitch typography, colour and spacing tokens, accessible controls, tables, error and empty states.<br>
+  **Verify** — Test labels, focus, disabled controls and Indian currency and date formatting.<br>
+  **Commit** — `feat(ui): build shared editorial design components`
+
+- [ ] **Phase 06 — Landing page**<br>
+  Build responsive marketing content and navigation to sign-up and login. Use the approved Stitch screen.<br>
+  **Verify** — Check CTA destinations and keyboard order at mobile and desktop widths.<br>
+  **Commit** — `feat(marketing): build the wedding planning landing page`
+
+### Milestone 1 — Accounts and collaboration
+
+- [ ] **Phase 07 — Accounts and sessions**<br>
+  Add users and sessions, signup, login, logout and current-user routes with forms and server-side session lookup.<br>
+  **Verify** — Test duplicate normalized emails, invalid credentials, cookie flags, expiry and logout replay.<br>
+  **Commit** — `feat(auth): implement account and session lifecycle`
+
+- [ ] **Phase 08 — Password recovery**<br>
+  Add Resend adapter, reset records, forgot and reset pages, hashed single-use links and session revocation.<br>
+  **Verify** — Compare known and unknown email responses. Test expiry, concurrent reuse and provider failure.<br>
+  **Commit** — `feat(auth): deliver single-use password reset links`
+
+- [ ] **Phase 09 — Wedding creation**<br>
+  Create wedding and first ADMIN membership transactionally. Build onboarding and enforce unique membership per user.<br>
+  **Verify** — Race two creates and simulate a failed membership insert. Require one complete wedding or full rollback.<br>
+  **Commit** — `feat(wedding): create wedding and owner membership atomically`
+
+- [ ] **Phase 10 — Workspace access**<br>
+  Resolve session to membership for private routes. Add wedding read and edit services, settings and role checks.<br>
+  **Verify** — Test missing membership, foreign IDs, forged tenant fields and both authorised roles.<br>
+  **Commit** — `feat(wedding): scope workspace settings to membership`
+
+- [ ] **Phase 11 — Dashboard shell**<br>
+  Build protected layout, drawer, navigation and dashboard contract. Show only available data and extend it as each module lands.<br>
+  **Verify** — Verify redirects, wedding identity, empty states and mobile focus restoration.<br>
+  **Commit** — `feat(dashboard): add protected workspace navigation and overview`
+
+- [ ] **Phase 12 — Member invitations**<br>
+  Add Admin invitation creation, pending list, cancellation, transactional delivery and minimal public preview.<br>
+  **Verify** — Deny Manager writes. Test duplicates, cancellation, expiry and token redaction.<br>
+  **Commit** — `feat(members): invite family organisers by email`
+
+- [ ] **Phase 13 — Invitation acceptance**<br>
+  Preserve invite across login or signup. Match email and atomically consume invitation and create membership.<br>
+  **Verify** — Race two accepts. Reject wrong email, revoked links and existing memberships without partial writes.<br>
+  **Commit** — `feat(members): accept invitations transactionally`
+
+- [ ] **Phase 14 — Member administration**<br>
+  Build roster, role editing and removal with concurrency-safe last-Admin enforcement and fresh permissions.<br>
+  **Verify** — Race two Admin removals or demotions. Verify one remains and removed sessions lose access.<br>
+  **Commit** — `feat(members): manage roles and protect the final admin`
+
+### Milestone 2 — Planning
+
+- [ ] **Phase 15 — Wedding events**<br>
+  Add ceremony CRUD, venue and timezone fields, chronological event view, archive flow and upcoming dashboard items.<br>
+  **Verify** — Reject inverted times and foreign edits. Verify local dates, archive visibility and ordering.<br>
+  **Commit** — `feat(events): manage wedding ceremonies and schedules`
+
+- [ ] **Phase 16 — Task management**<br>
+  Add task CRUD, priority, dates, event links, assignments and status updates. Connect member removal to assignment handling.<br>
+  **Verify** — Reject foreign references. Test removed assignees, archived events and status transitions.<br>
+  **Commit** — `feat(tasks): assign and update wedding tasks`
+
+- [ ] **Phase 17 — Task views**<br>
+  Add All, My and Completed views, filters, inline changes and dashboard task counts.<br>
+  **Verify** — Compare two members' results, overdue date boundaries and failed update recovery.<br>
+  **Commit** — `feat(tasks): add filtered task views and dashboard counts`
+
+### Milestone 3 — Guests and communication
+
+- [ ] **Phase 18 — Guest directory**<br>
+  Add guest CRUD, capacity, event checkboxes, search and pagination. Wire event archive warnings and stable guest tokens.<br>
+  **Verify** — Test invalid event references, deleted guests, archive warnings and token exclusion from CRUD.<br>
+  **Commit** — `feat(guests): manage guests and event invitations`
+
+- [ ] **Phase 19 — Invitation sharing**<br>
+  Add dedicated link retrieval, copy and manual WhatsApp sharing. Build accountless invitation view with invited events only.<br>
+  **Verify** — Verify stable links, invalid tokens, archived event exclusion and privacy headers.<br>
+  **Commit** — `feat(invitations): share private guest invitation pages`
+
+- [ ] **Phase 20 — RSVP collection**<br>
+  Build attendance form and version-conditional updates with capacity checks. Add summaries to guest list and dashboard.<br>
+  **Verify** — Race edits, lower capacity mid-request and verify conflict recovery, counts and rate-check order.<br>
+  **Commit** — `feat(rsvp): collect attendance and summarize responses`
+
+- [ ] **Phase 21 — Email queue**<br>
+  Add indexed email jobs, idempotent single and bulk enqueue operations, invitation and reminder eligibility and templates.<br>
+  **Verify** — Test repeat requests, missing addresses, foreign IDs and reminder exclusions using fixtures.<br>
+  **Commit** — `feat(email): queue invitation and reminder batches`
+
+- [ ] **Phase 22 — Email delivery**<br>
+  Resolve scheduler contract below. Implement authenticated worker, atomic leases, bounded sends, stale recovery and retry backoff.<br>
+  **Verify** — Run overlapping workers against mocked Resend. Simulate timeouts, expired leases and exhausted retries.<br>
+  **Commit** — `feat(email): process scheduled batches with retry recovery`
+
+- [ ] **Phase 23 — Campaign controls**<br>
+  Connect send and reminder controls to batch progress and retry-failed APIs with explicit feedback.<br>
+  **Verify** — Verify mixed outcomes, foreign batch denial and retries that skip successful recipients.<br>
+  **Commit** — `feat(guests): track delivery and retry failed emails`
+
+### Milestone 4 — Vendors and expenses
+
+- [ ] **Phase 24 — My Vendors**<br>
+  Build manual vendor directory, category filters, contacts, editing and archive actions before linking expenses.<br>
+  **Verify** — Test archived visibility, pagination and cross-wedding updates.<br>
+  **Commit** — `feat(vendors): manage booked wedding vendors`
+
+- [ ] **Phase 25 — Expense records**<br>
+  Add expense CRUD, rupee input converted to integer paise, event and vendor selection and filterable table.<br>
+  **Verify** — Test fractional rupees, invalid precision, foreign references and retained history after vendor archive.<br>
+  **Commit** — `feat(expenses): record expenses against events and vendors`
+
+- [ ] **Phase 26 — Expense reporting**<br>
+  Implement summary aggregation, category breakdown and dashboard totals with Indian number grouping.<br>
+  **Verify** — Reconcile totals with fixtures after edits, deletion and filters across two weddings.<br>
+  **Commit** — `feat(expenses): summarize spending by category`
+
+- [ ] **Phase 27 — Vendor discovery**<br>
+  Add backend Places proxy, search limits, discovery tab and save-from-place flow.<br>
+  **Verify** — Mock empty results, duplicate saves, throttling and outages. Check client output for key leaks.<br>
+  **Commit** — `feat(vendors): discover and save Google Places vendors`
+
+### Milestone 5 — Website and livestream
+
+- [ ] **Phase 28 — Website publishing**<br>
+  Add website settings, slug uniqueness, publish controls, preview and public page with Classic, Minimal and Modern renderers.<br>
+  **Verify** — Test slug collision, all themes, unpublish, public field allowlist and archived event exclusion.<br>
+  **Commit** — `feat(website): publish themed wedding pages`
+
+- [ ] **Phase 29 — Private storage**<br>
+  Build reusable R2 adapter for scoped staging, signed PUT and GET, metadata and signature checks, conditional copy and deletion.<br>
+  **Verify** — Mock expiry, size and MIME mismatches, invalid bytes and changed ETag. Verify independent final keys.<br>
+  **Commit** — `feat(storage): verify staged R2 uploads before promotion`
+
+- [ ] **Phase 30 — Cover images**<br>
+  Finalize the cover contract below. Add wedding and event cover selection, confirmation, replacement and rendering.<br>
+  **Verify** — Reject foreign or unverified keys. Preserve old cover on failure and refresh expired reads.<br>
+  **Commit** — `feat(website): manage verified wedding and event covers`
+
+- [ ] **Phase 31 — Livestream**<br>
+  Add YouTube settings, URL parsing, enabled state and safe embedded player on published pages.<br>
+  **Verify** — Test supported links, lookalike hosts, disabled streams and unpublished weddings.<br>
+  **Commit** — `feat(livestream): embed validated YouTube streams`
+
+### Milestone 6 — Photos and sharing
+
+- [ ] **Phase 32 — Photo ingestion**<br>
+  Add photo indexes and organiser issuance and confirmation with event validation, quotas and atomic READY transition.<br>
+  **Verify** — Verify member and wedding limits, invalid requests, duplicate confirmations and deletion races.<br>
+  **Commit** — `feat(photos): confirm organiser uploads idempotently`
+
+- [ ] **Phase 33 — Private albums**<br>
+  Build READY-only cursor listing, event and Other filters, grid, lightbox, sequential upload of up to 20 files and signed downloads.<br>
+  **Verify** — Test equal timestamps, changed filters, archived albums, file failures and download disposition.<br>
+  **Commit** — `feat(photos): browse upload and download private albums`
+
+- [ ] **Phase 34 — Photo removal**<br>
+  Add removal confirmation, R2 deletion, retryable errors and metadata tombstones.<br>
+  **Verify** — Check storage failure preserves metadata, foreign deletes fail and late confirmation cannot restore a photo.<br>
+  **Commit** — `feat(photos): delete stored photos and retain tombstones`
+
+- [ ] **Phase 35 — Gallery access and QR**<br>
+  Resolve token recovery below. Build gallery settings, stable link, printable QR download and accountless gallery metadata.<br>
+  **Verify** — Scan repeated QR exports. Check disabled and invalid links, access flags and absence of raw tokens in storage.<br>
+  **Commit** — `feat(gallery): manage private sharing and printable QR codes`
+
+- [ ] **Phase 36 — Guest gallery**<br>
+  Add mobile accountless browsing and event filtering with short-lived reads and minimal metadata.<br>
+  **Verify** — Check disabled viewing, pending and deleted exclusion, token isolation and pagination.<br>
+  **Commit** — `feat(gallery): display permitted guest albums`
+
+- [ ] **Phase 37 — Guest contributions**<br>
+  Add token-authorised upload issuance and confirmation using shared R2 verification. Apply guest limits and upload settings.<br>
+  **Verify** — Test disabled uploads between steps, wrong gallery, quota exhaustion and organiser visibility after confirmation.<br>
+  **Commit** — `feat(gallery): accept verified guest photo uploads`
+
+### Milestone 7 — Release readiness
+
+- [ ] **Phase 38 — Access regression suite**<br>
+  Inventory all routes and run two-wedding role, session, public projection, CSRF, cache and logging checks.<br>
+  **Verify** — Require a passing case for each allowed role and a denial case per restricted operation. Check worker authentication.<br>
+  **Commit** — `test(security): enforce tenant and guest access boundaries`
+
+- [ ] **Phase 39 — Responsive and accessibility QA**<br>
+  Exercise all screens at 390, 768 and 1280 px. Check keyboard flow, reduced motion, labels, 44 px targets and long names.<br>
+  **Verify** — Run browser regressions and record manual Stitch comparisons. Resolve clipping and focus defects.<br>
+  **Commit** — `test(ui): cover responsive and accessible wedding workflows`
+
+- [ ] **Phase 40 — End-to-end rehearsal**<br>
+  Run two organisers and a guest through onboarding, planning, invitations, RSVP, spending, discovery, publishing, stream and QR upload.<br>
+  **Verify** — Verify dashboard against persisted data, email recovery, index usage and bounded list queries with realistic fixtures.<br>
+  **Commit** — `test(e2e): verify complete wedding workflows`
+
+- [ ] **Phase 41 — Release preparation**<br>
+  Configure isolated Vercel environments, Atlas indexes, R2 CORS and lifecycle, provider credentials and cron. Document rollback and smoke checks.<br>
+  **Verify** — Run clean CI and preview smoke tests with controlled recipients. Verify scheduled delivery and direct R2 transfers. Record deployment separately.<br>
+  **Commit** — `chore(release): prepare Vercel deployment and rollback runbook`
+
+## Milestone requirements and reference details
+
+The following checkpoints apply across the corresponding rows above. The phase checklist controls execution order.
+
+## Milestone 0: Project Scaffolding, Core Infrastructure & Design System
 
 **Goal:** Establish the Next.js modular monolith skeleton, shared server infrastructure, test harness, and Stitch design system primitives.
 
@@ -31,7 +268,7 @@ This plan translates [PRD.md](PRD.md), [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md), [DA
 
 ---
 
-## Phase 1: Foundation — Authentication, Wedding Setup, Members & Dashboard Shell
+## Milestone 1: Foundation — Authentication, Wedding Setup, Members & Dashboard Shell
 
 **Goal:** Users can sign up, log in, reset passwords, create a wedding, invite family members as Admins/Managers, and access the authenticated dashboard shell.
 
@@ -72,7 +309,7 @@ This plan translates [PRD.md](PRD.md), [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md), [DA
 
 ---
 
-## Phase 2: Planning — Events & Tasks
+## Milestone 2: Planning — Events & Tasks
 
 **Goal:** Wedding Members can plan multiple wedding ceremonies/events and assign and track tasks.
 
@@ -96,7 +333,7 @@ This plan translates [PRD.md](PRD.md), [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md), [DA
 
 ---
 
-## Phase 3: Guests, Digital Invitations, RSVP & Background Email Jobs
+## Milestone 3: Guests, Digital Invitations, RSVP & Background Email Jobs
 
 **Goal:** Wedding Members can manage guests with event-level invitations, share links via Email or WhatsApp, and collect accountless RSVPs.
 
@@ -128,7 +365,7 @@ This plan translates [PRD.md](PRD.md), [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md), [DA
 
 ---
 
-## Phase 4: Financial & Vendors — Expense Tracker, My Vendors & Vendor Discovery
+## Milestone 4: Financial & Vendors — Expense Tracker, My Vendors & Vendor Discovery
 
 **Goal:** Wedding Members can record expenses in INR (paise), maintain booked vendors, and discover local vendors via Google Places.
 
@@ -156,7 +393,7 @@ This plan translates [PRD.md](PRD.md), [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md), [DA
 
 ---
 
-## Phase 5: Wedding Experience — Public Wedding Website, Themes, Cover Uploads & Livestream
+## Milestone 5: Wedding Experience — Public Wedding Website, Themes, Cover Uploads & Livestream
 
 **Goal:** Families can customize and publish a themed public wedding website with cover photos and an embedded YouTube livestream.
 
@@ -179,7 +416,7 @@ This plan translates [PRD.md](PRD.md), [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md), [DA
 
 ---
 
-## Phase 6: Memories — Private Photo Gallery, Guest Uploads & QR Code
+## Milestone 6: Memories — Private Photo Gallery, Guest Uploads & QR Code
 
 **Goal:** Wedding Members and Guests can privately view and upload wedding photos directly to Cloudflare R2, organized by event, and share via a stable QR code.
 
@@ -210,7 +447,7 @@ This plan translates [PRD.md](PRD.md), [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md), [DA
 
 ---
 
-## Phase 7: Production Readiness — Security, Performance, Testing & Deployment
+## Milestone 7: Production Readiness — Security, Performance, Testing & Deployment
 
 **Goal:** Harden security, responsive UX, indexing, and Vercel production deployment.
 

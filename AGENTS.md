@@ -30,7 +30,7 @@ Always consult these documents before designing or modifying features:
 - [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md) — Modular monolith architecture, auth/session model, R2 upload flow, Resend + MongoDB email jobs, Vercel Cron, Google Places proxy.
 - [docs/DATABASE_DESIGN.md](docs/DATABASE_DESIGN.md) — 13 MongoDB collections, embedded vs referenced rules, indexes, transactions, token hashing, soft-delete rules.
 - [docs/API_DESIGN.md](docs/API_DESIGN.md) — REST endpoints (`/api/auth/*`, `/api/*`, `/api/public/*`, `/api/internal/*`), request/response envelopes, error codes, rate limits, pagination.
-- [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) — Phase-by-phase build roadmap (Phases 0–7).
+- [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) — Phase-by-phase build roadmap (Phases 01-41, grouped into milestones 0-7).
 
 ---
 

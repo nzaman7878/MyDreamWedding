@@ -30,7 +30,7 @@ Use **Phase 01** through **Phase 41** for day-to-day work. The original PRD stag
   **Verify** — Reject missing configuration without printing secrets. Reuse connections and roll back a fixture transaction.<br>
   **Commit** — `feat(server): validate configuration and connect to MongoDB`
 
-- [ ] **Phase 03 — HTTP contracts**<br>
+- [x] **Phase 03 — HTTP contracts**<br>
   Implement typed envelopes, domain errors, body and query parsing, ObjectId checks and pagination helpers.<br>
   **Verify** — Assert exact status, headers and JSON for malformed, missing and valid inputs.<br>
   **Commit** — `feat(api): standardize validation and response envelopes`

@@ -1,6 +1,6 @@
 # MyDreamWedding V1 implementation plan
 
-Use **Phase 01** through **Phase 41** for day-to-day work. The original PRD stages 0–7 are called milestones here. Their detailed requirements follow the checklist. All phases begin unchecked because the repository contains specifications only.
+Use **Phase 01** through **Phase 41** for day-to-day work. The original PRD stages 0–7 are called milestones here. Their detailed requirements follow the checklist. Checked phases have passed their verification steps.
 
 ## How to run one phase
 
@@ -20,12 +20,12 @@ Use **Phase 01** through **Phase 41** for day-to-day work. The original PRD stag
 
 ### Milestone 0 — Foundation
 
-- [ ] **Phase 01 — Bootstrap**<br>
+- [x] **Phase 01 — Bootstrap**<br>
   Set up Next.js App Router, strict TypeScript, Tailwind, ESLint, Vitest, React Testing Library and npm scripts. Add a CI check and lockfile.<br>
   **Verify** — Clean install, render a test page and run a production build.<br>
   **Commit** — `chore(repo): scaffold Next.js and automated checks`
 
-- [ ] **Phase 02 — Runtime configuration**<br>
+- [x] **Phase 02 — Runtime configuration**<br>
   Add the environment template, server-only Zod configuration, cached Mongoose connection and isolated replica-set test fixtures.<br>
   **Verify** — Reject missing configuration without printing secrets. Reuse connections and roll back a fixture transaction.<br>
   **Commit** — `feat(server): validate configuration and connect to MongoDB`

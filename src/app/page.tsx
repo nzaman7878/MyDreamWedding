@@ -81,20 +81,22 @@ export default function Home() {
 
       <main id="main-content" className="flex-1">
         {/* Asymmetric Editorial Hero */}
-        <section className="mx-auto max-w-7xl px-base pb-3xl pt-2xl md:px-xl md:py-4xl">
-          <div className="grid grid-cols-1 items-center gap-xl lg:grid-cols-12 lg:gap-3xl">
-            <div className="flex flex-col gap-lg lg:col-span-6">
+        <section className="mx-auto max-w-7xl px-base pb-3xl pt-2xl md:px-xl md:py-3xl">
+          <div className="grid grid-cols-1 items-center gap-xl lg:grid-cols-2 lg:gap-4xl">
+            <div className="flex flex-col gap-5">
               <p className="text-xs font-medium uppercase leading-4 tracking-[0.14em] text-on-surface-secondary">
-                Every detail. Every moment. Together.
+                Designed for Indian weddings
               </p>
-              <h1 className="font-editorial text-[34px] font-medium leading-[40px] tracking-[-0.01em] text-on-surface text-balance md:text-[52px] md:leading-[58px]">
-                A beautiful wedding begins with a thoughtful plan.
+              <h1 className="font-editorial text-[clamp(2rem,10vw,3.5rem)] font-medium leading-[1.04] tracking-tight text-on-surface lg:text-[clamp(3.25rem,4.8vw,4rem)]">
+                <span className="block">Your wedding.</span>{" "}
+                <span className="block">Your family.</span>{" "}
+                <span className="text-primary">One beautiful plan.</span>
               </h1>
-              <p className="max-w-prose text-base font-normal leading-[26px] text-on-surface-secondary text-pretty">
-                Bring your family, guests, events, expenses, and wedding memories together in one
-                beautifully organised workspace.
+              <p className="max-w-(--container-lg) text-base leading-[26px] text-pretty text-on-surface-secondary">
+                Plan every celebration, manage guests, track expenses, and bring both families
+                together in one shared wedding workspace.
               </p>
-              <div className="flex flex-wrap items-center gap-base pt-sm">
+              <div className="flex flex-col gap-md pt-xs sm:flex-row">
                 <Link
                   href="/signup"
                   className="inline-flex min-h-[44px] items-center justify-center rounded-sm bg-primary px-lg py-md text-sm font-medium leading-5 text-on-primary transition-colors duration-[120ms] ease-out hover:bg-primary-hover"
@@ -102,37 +104,31 @@ export default function Home() {
                   Plan Your Wedding
                 </Link>
                 <a
-                  href="#preview"
+                  href="#how-it-works"
                   className="inline-flex min-h-[44px] items-center justify-center rounded-sm border border-outline-strong bg-surface-elevated px-lg py-md text-sm font-medium leading-5 text-on-surface transition-colors duration-[120ms] ease-out hover:border-primary"
                 >
-                  Explore the Experience
+                  See How It Works <span aria-hidden="true" className="ml-sm">→</span>
                 </a>
               </div>
-              <p className="max-w-(--container-md) border-t border-outline pt-sm text-[13px] leading-5 text-on-surface-secondary">
-                Designed for multi-day Indian celebrations—from Roka and Mehendi to the Phere and
-                Reception.
-              </p>
+              <ul className="flex flex-wrap gap-x-base gap-y-sm border-t border-outline pt-base text-[13px] leading-5 text-on-surface-secondary">
+                {["Family collaboration", "Multi-day events", "RSVP tracking"].map((benefit) => (
+                  <li key={benefit} className="flex items-center gap-xs">
+                    <span aria-hidden="true" className="text-success">✓</span>
+                    {benefit}
+                  </li>
+                ))}
+              </ul>
             </div>
 
-            <div className="lg:col-span-6">
-              <figure className="rounded-md border border-outline bg-surface-elevated p-sm">
-                <div className="relative aspect-[4/5] w-full overflow-hidden rounded-sm">
-                  <Image
-                    src="/images/hero-udaipur-wedding.jpg"
-                    alt="Sunlit sandstone mandap in a Udaipur courtyard dressed in ivory linen and white jasmine"
-                    fill
-                    priority
-                    sizes="(min-width: 1024px) 50vw, 100vw"
-                    className="object-cover"
-                  />
-                </div>
-                <figcaption className="flex items-center justify-between px-sm pb-xs pt-md text-on-surface-secondary">
-                  <span className="text-[13px] leading-5">City Palace Courtyard, Udaipur</span>
-                  <span className="text-xs font-medium leading-4 tabular-nums">
-                    14 February 2027
-                  </span>
-                </figcaption>
-              </figure>
+            <div className="relative aspect-[4/3] overflow-hidden rounded-md lg:aspect-auto lg:h-[clamp(520px,42vw,580px)]">
+              <Image
+                src="/images/hero-udaipur-wedding.jpg"
+                alt="Sunlit sandstone mandap in a Udaipur courtyard dressed in ivory linen and white jasmine"
+                fill
+                priority
+                sizes="(min-width: 1280px) 576px, (min-width: 1024px) 50vw, 100vw"
+                className="object-cover"
+              />
             </div>
           </div>
         </section>
@@ -363,7 +359,7 @@ export default function Home() {
         </section>
 
         {/* Three-Step Onboarding Overview */}
-        <section id="how-it-works" className="border-t border-outline py-3xl md:py-4xl">
+        <section id="how-it-works" className="scroll-mt-20 border-t border-outline py-3xl md:py-4xl">
           <div className="mx-auto max-w-7xl px-base md:px-xl">
             <div className="mb-xl max-w-(--container-2xl)">
               <p className="mb-xs text-xs font-medium uppercase leading-4 tracking-[0.14em] text-on-surface-secondary">

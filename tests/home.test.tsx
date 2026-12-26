@@ -11,7 +11,7 @@ describe("Marketing landing page", () => {
     const main = screen.getByRole("main");
     const heading = screen.getByRole("heading", {
       level: 1,
-      name: /A beautiful wedding begins with a thoughtful plan\./i,
+      name: /Your wedding\. Your family\. One beautiful plan\./i,
     });
     expect(main.contains(heading)).toBe(true);
     expect(screen.getByText("₹12,45,000")).toBeTruthy();
@@ -39,8 +39,8 @@ describe("Marketing landing page", () => {
       expect(link.getAttribute("href")).toBe("/signup");
     }
 
-    const explore = screen.getByRole("link", { name: "Explore the Experience" });
-    expect(explore.getAttribute("href")).toBe("#preview");
+    const explore = screen.getByRole("link", { name: "See How It Works" });
+    expect(explore.getAttribute("href")).toBe("#how-it-works");
   });
 
   test("supports keyboard-accessible mobile menu toggle and Escape dismissal", () => {

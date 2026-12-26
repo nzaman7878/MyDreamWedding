@@ -1,16 +1,17 @@
 import "server-only";
 import { type ClientSession, Types } from "mongoose";
 import { connectDB } from "@/server/db/mongoose";
-import { conflictError } from "@/server/http/errors";
+import { conflictError, notFoundError } from "@/server/http/errors";
 import { generateToken, hashToken } from "@/server/security/crypto";
 import {
   type MembershipRole,
+  type WeddingDocument,
   type WeddingLocation,
   type WeddingTheme,
   getWeddingMembershipModel,
   getWeddingModel,
 } from "./models";
-import { type CreateWeddingInput } from "./schemas";
+import { type CreateWeddingInput, type UpdateWeddingInput } from "./schemas";
 import { buildBaseWeddingSlug, withSlugSuffix } from "./slug";
 
 const GALLERY_TOKEN_PURPOSE = "gallery";
@@ -198,6 +199,115 @@ export async function createWeddingForUser(
   }
 
   throw conflictError("Unable to generate a unique wedding website address. Please try again.");
+}
+
+export interface WeddingDetails {
+  id: string;
+  brideName: string;
+  groomName: string;
+  title: string | null;
+  description: string | null;
+  weddingDate: string;
+  timeZone: string;
+  location: WeddingLocation;
+  website: {
+    slug: string;
+    theme: WeddingTheme;
+    isPublished: boolean;
+    welcomeMessage: string | null;
+  };
+  gallery: {
+    isEnabled: boolean;
+    guestUploadsEnabled: boolean;
+  };
+  livestream: {
+    youtubeUrl: string | null;
+    isEnabled: boolean;
+  };
+}
+
+function toWeddingDetails(wedding: WeddingDocument): WeddingDetails {
+  return {
+    id: wedding._id.toString(),
+    brideName: wedding.brideName,
+    groomName: wedding.groomName,
+    title: wedding.title,
+    description: wedding.description,
+    weddingDate: wedding.weddingDate,
+    timeZone: wedding.timeZone,
+    location: {
+      formattedAddress: wedding.location.formattedAddress,
+      city: wedding.location.city,
+      state: wedding.location.state,
+      country: wedding.location.country,
+      latitude: wedding.location.latitude,
+      longitude: wedding.location.longitude,
+      googlePlaceId: wedding.location.googlePlaceId,
+    },
+    website: {
+      slug: wedding.website.slug,
+      theme: wedding.website.theme,
+      isPublished: wedding.website.isPublished,
+      welcomeMessage: wedding.website.welcomeMessage,
+    },
+    gallery: {
+      isEnabled: wedding.gallery.isEnabled,
+      guestUploadsEnabled: wedding.gallery.guestUploadsEnabled,
+    },
+    livestream: {
+      youtubeUrl: wedding.livestream.youtubeUrl,
+      isEnabled: wedding.livestream.isEnabled,
+    },
+  };
+}
+
+export async function getWeddingById(weddingId: string): Promise<WeddingDetails> {
+  await connectDB();
+  const Wedding = getWeddingModel();
+  const wedding = await Wedding.findOne({
+    _id: new Types.ObjectId(weddingId),
+    deletedAt: null,
+  }).lean();
+  if (!wedding) {
+    throw notFoundError("Wedding workspace was not found.");
+  }
+  return toWeddingDetails(wedding);
+}
+
+export async function updateWeddingById(
+  weddingId: string,
+  input: UpdateWeddingInput,
+): Promise<WeddingDetails> {
+  await connectDB();
+  const Wedding = getWeddingModel();
+
+  const updateFields: Record<string, unknown> = {};
+  if (input.brideName !== undefined) updateFields.brideName = input.brideName;
+  if (input.groomName !== undefined) updateFields.groomName = input.groomName;
+  if (input.title !== undefined) updateFields.title = input.title;
+  if (input.description !== undefined) updateFields.description = input.description;
+  if (input.weddingDate !== undefined) updateFields.weddingDate = input.weddingDate;
+  if (input.timeZone !== undefined) updateFields.timeZone = input.timeZone;
+
+  if (input.location) {
+    for (const [key, value] of Object.entries(input.location)) {
+      if (value !== undefined) {
+        updateFields[`location.${key}`] = value;
+      }
+    }
+  }
+
+  // website.slug, gallery.tokenHash, livestream, and ownership are intentionally excluded from updates.
+  const updated = await Wedding.findOneAndUpdate(
+    { _id: new Types.ObjectId(weddingId), deletedAt: null },
+    { $set: updateFields },
+    { returnDocument: "after", runValidators: true },
+  ).lean();
+
+  if (!updated) {
+    throw notFoundError("Wedding workspace was not found.");
+  }
+  return toWeddingDetails(updated);
 }
 
 export async function getWeddingSummaryForUser(

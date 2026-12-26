@@ -67,7 +67,7 @@ Use **Phase 01** through **Phase 41** for day-to-day work. The original PRD stag
   **Verify** — Race two creates and simulate a failed membership insert. Require one complete wedding or full rollback.<br>
   **Commit** — `feat(wedding): create wedding and owner membership atomically`
 
-- [ ] **Phase 10 — Workspace access**<br>
+- [x] **Phase 10 — Workspace access**<br>
   Resolve session to membership for private routes. Add wedding read and edit services, settings and role checks.<br>
   **Verify** — Test missing membership, foreign IDs, forged tenant fields and both authorised roles.<br>
   **Commit** — `feat(wedding): scope workspace settings to membership`

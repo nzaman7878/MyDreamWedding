@@ -11,6 +11,7 @@ const manrope = Manrope({
 });
 
 const cormorantGaramond = Cormorant_Garamond({
+  style: ["normal", "italic"],
   subsets: ["latin"],
   weight: ["400", "500", "600"],
   variable: "--font-cormorant-garamond",

@@ -4,68 +4,102 @@ import { LandingHeader } from "@/components/marketing/landing-header";
 import { Badge } from "@/components/ui";
 import { formatINR } from "@/lib/format";
 
-const PREVIEW_METRICS = [
-  { label: "Events", value: "6" },
-  { label: "Tasks", value: "32 / 48" },
-  { label: "Guests", value: "186" },
-  { label: "RSVPs", value: "132" },
-  { label: "Expenses", value: formatINR(124500000) },
-  { label: "Vendors", value: "8" },
-] as const;
+const metrics = [
+  ["Events", "6"],
+  ["Tasks completed", "32 / 48"],
+  ["Guests invited", "186"],
+  ["Expenses", formatINR(124500000)],
+];
 
-const PREVIEW_CEREMONIES = [
-  {
-    name: "Mehendi Afternoon",
-    venue: "Zenana Mahal Courtyard · 12 Feb 2027",
-    status: "94 Attending",
-    variant: "success" as const,
-  },
-  {
-    name: "Sangeet Evening",
-    venue: "Jagmandir Island Palace · 13 Feb 2027",
-    status: "128 Attending",
-    variant: "success" as const,
-  },
-  {
-    name: "Wedding Ceremony",
-    venue: "City Palace Terrace · 14 Feb 2027",
-    status: "42 Pending",
-    variant: "warning" as const,
-  },
-] as const;
+const events = [
+  ["12", "Mehendi", "11:00 am"],
+  ["13", "Sangeet", "7:00 pm"],
+  ["14", "Wedding ceremony", "10:00 am"],
+];
 
-const PREVIEW_EXPENSES = [
-  { title: "Mandap & Floral Decor", vendor: "Rajasthani Heritage Decorators", paise: 48500000 },
-  { title: "Courtyard Catering Advance", vendor: "Mewar Royal Kitchens", paise: 32000000 },
-  { title: "Photography Retainer", vendor: "Atelier Varma", paise: 19000000 },
-] as const;
+const steps = [
+  ["Create your wedding", "Add your dates and celebrations."],
+  ["Bring family in", "Share tasks and track expenses."],
+  ["Invite your guests", "Send personal links and collect RSVPs."],
+];
 
-const COLLABORATION_POINTS = [
-  "Role-based access for parents and family coordinators",
-  "Unique guest links ready for WhatsApp or email sharing",
-  "Accessible RSVP flow designed for elderly relatives",
-] as const;
+function StartPlanning() {
+  return (
+    <Link
+      href="/signup"
+      className="inline-flex min-h-12 items-center justify-center gap-base rounded-sm bg-primary px-lg text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover"
+    >
+      Start Planning <span aria-hidden="true" className="text-lg">→</span>
+    </Link>
+  );
+}
 
-const ONBOARDING_STEPS = [
-  {
-    step: "Step One",
-    title: "Create your wedding identity",
-    description:
-      "Add couple names, wedding dates, and your celebration city in under two minutes.",
-  },
-  {
-    step: "Step Two",
-    title: "Invite family & organise events",
-    description:
-      "Bring parents and coordinators into one workspace to manage ceremonies, tasks, and vendors.",
-  },
-  {
-    step: "Step Three",
-    title: "Welcome guests & preserve memories",
-    description:
-      "Share digital invitations, collect RSVPs, and gather every photograph in your private gallery.",
-  },
-] as const;
+function WorkspacePreview() {
+  return (
+    <section id="preview" aria-label="Workspace preview" className="scroll-mt-24 overflow-hidden rounded-md border border-outline bg-surface-elevated">
+      <div className="flex items-center gap-md border-b border-outline bg-surface-muted/60 px-base py-md text-xs font-medium text-on-surface-secondary">
+        <span aria-hidden="true" className="flex gap-1.5">
+          <span className="size-2 rounded-full bg-primary" />
+          <span className="size-2 rounded-full bg-accent" />
+          <span className="size-2 rounded-full bg-olive" />
+        </span>
+        Workspace preview
+        <span className="ml-auto hidden sm:inline">Private to your family</span>
+      </div>
+      <div className="p-base sm:p-xl">
+        <div className="flex flex-wrap items-center justify-between gap-md">
+          <div>
+            <h2 className="font-editorial text-3xl font-semibold tracking-tight sm:text-4xl">Aarav &amp; Meera</h2>
+            <p className="mt-xs text-sm tabular-nums text-on-surface-secondary">14 February 2027 · Udaipur</p>
+          </div>
+          <Badge variant="primary">42 days to go</Badge>
+        </div>
+        <dl className="my-lg grid grid-cols-2 gap-sm tabular-nums sm:gap-base md:grid-cols-4">
+          {metrics.map(([label, value]) => (
+            <div key={label} className="rounded-default border border-outline bg-surface p-md sm:p-base">
+              <dt className="text-xs font-medium text-on-surface-secondary">{label}</dt>
+              <dd className="mt-sm text-base font-semibold tracking-tight sm:text-2xl">{value}</dd>
+              {label === "Tasks completed" && (
+                <div aria-hidden="true" className="mt-sm h-1 overflow-hidden rounded-full bg-surface-muted">
+                  <div className="h-full w-2/3 bg-primary" />
+                </div>
+              )}
+            </div>
+          ))}
+        </dl>
+        <div className="grid gap-lg md:grid-cols-2">
+          <div>
+            <h3 className="mb-sm text-sm font-semibold">Upcoming celebrations</h3>
+            <ul className="divide-y divide-outline">
+              {events.map(([day, name, time]) => (
+                <li key={day} className="flex items-center gap-md py-sm text-sm tabular-nums">
+                  <span className="flex size-11 shrink-0 flex-col items-center justify-center rounded-sm bg-primary-subtle font-semibold text-primary">
+                    <span className="text-[10px] uppercase">Feb</span>{day}
+                  </span>
+                  {name}
+                  <span className="ml-auto whitespace-nowrap text-xs text-on-surface-secondary">{time}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="rounded-default border border-outline bg-surface p-base">
+            <h3 className="mb-sm text-sm font-semibold">Family checklist</h3>
+            <ul className="divide-y divide-outline text-sm">
+              {["Confirm the photographer", "Choose the Sangeet playlist", "Send invitations"].map((task, index) => (
+                <li key={task} className="flex items-center gap-md py-base">
+                  <span aria-hidden="true" className="size-4 rounded-[4px] border border-outline-strong bg-surface-elevated text-center text-xs text-success">
+                    {index === 2 && "✓"}
+                  </span>
+                  {index === 2 ? <s className="text-on-surface-secondary">{task}</s> : task}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 export default function Home() {
   return (
@@ -80,340 +114,57 @@ export default function Home() {
       <LandingHeader />
 
       <main id="main-content" className="flex-1">
-        {/* Asymmetric Editorial Hero */}
-        <section className="mx-auto max-w-7xl px-base pb-3xl pt-2xl md:px-xl md:py-3xl">
-          <div className="grid grid-cols-1 items-center gap-xl lg:grid-cols-2 lg:gap-4xl">
-            <div className="flex flex-col gap-5">
-              <p className="text-xs font-medium uppercase leading-4 tracking-[0.14em] text-on-surface-secondary">
-                Designed for Indian weddings
-              </p>
-              <h1 className="font-editorial text-[clamp(2rem,10vw,3.5rem)] font-medium leading-[1.04] tracking-tight text-on-surface lg:text-[clamp(3.25rem,4.8vw,4rem)]">
-                <span className="block">Your wedding.</span>{" "}
-                <span className="block">Your family.</span>{" "}
-                <span className="text-primary">One beautiful plan.</span>
-              </h1>
-              <p className="max-w-(--container-lg) text-base leading-[26px] text-pretty text-on-surface-secondary">
-                Plan every celebration, manage guests, track expenses, and bring both families
-                together in one shared wedding workspace.
-              </p>
-              <div className="flex flex-col gap-md pt-xs sm:flex-row">
-                <Link
-                  href="/signup"
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-sm bg-primary px-lg py-md text-sm font-medium leading-5 text-on-primary transition-colors duration-[120ms] ease-out hover:bg-primary-hover"
-                >
-                  Plan Your Wedding
-                </Link>
-                <a
-                  href="#how-it-works"
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-sm border border-outline-strong bg-surface-elevated px-lg py-md text-sm font-medium leading-5 text-on-surface transition-colors duration-[120ms] ease-out hover:border-primary"
-                >
-                  See How It Works <span aria-hidden="true" className="ml-sm">→</span>
-                </a>
-              </div>
-              <ul className="flex flex-wrap gap-x-base gap-y-sm border-t border-outline pt-base text-[13px] leading-5 text-on-surface-secondary">
-                {["Family collaboration", "Multi-day events", "RSVP tracking"].map((benefit) => (
-                  <li key={benefit} className="flex items-center gap-xs">
-                    <span aria-hidden="true" className="text-success">✓</span>
-                    {benefit}
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="relative aspect-[4/3] overflow-hidden rounded-md lg:aspect-auto lg:h-[clamp(520px,42vw,580px)]">
-              <Image
-                src="/images/hero-udaipur-wedding.jpg"
-                alt="Sunlit sandstone mandap in a Udaipur courtyard dressed in ivory linen and white jasmine"
-                fill
-                priority
-                sizes="(min-width: 1280px) 576px, (min-width: 1024px) 50vw, 100vw"
-                className="object-cover"
-              />
-            </div>
+        <section className="mx-auto flex max-w-6xl flex-col items-center px-base py-12 text-center sm:py-16 lg:py-20">
+          <p className="inline-flex items-center gap-sm rounded-full bg-primary-subtle px-md py-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-primary">
+            <span aria-hidden="true" className="size-1.5 rounded-full bg-accent" />
+            Wedding workspace
+          </p>
+          <h1 className="mt-lg font-editorial text-[clamp(2.75rem,7vw,5.25rem)] font-semibold leading-[1.02] tracking-[-0.04em] text-balance">
+            Plan your entire wedding.{" "}
+            <em className="block font-medium text-primary">Together.</em>
+          </h1>
+          <p className="mt-5 max-w-[26rem] text-base leading-7 text-pretty text-on-surface-secondary sm:text-lg">
+            One shared space for both families to plan every celebration.
+          </p>
+          <div className="mt-7 flex w-full max-w-[20rem] flex-col gap-md sm:w-auto sm:max-w-none sm:flex-row">
+            <StartPlanning />
+            <a href="#how-it-works" className="inline-flex min-h-12 items-center justify-center rounded-sm border border-outline-strong bg-surface-elevated px-lg text-sm font-medium transition-colors hover:border-primary">
+              See How It Works
+            </a>
           </div>
         </section>
 
-        {/* Editorial Introduction */}
-        <section
-          id="experience"
-          className="border-t border-outline bg-surface-elevated py-3xl md:py-4xl"
-        >
-          <div className="mx-auto max-w-7xl px-base md:px-xl">
-            <div className="grid grid-cols-1 items-start gap-lg lg:grid-cols-12 lg:gap-2xl">
-              <div className="lg:col-span-5">
-                <h2 className="font-editorial text-[28px] font-medium leading-[34px] tracking-[-0.01em] text-on-surface text-balance md:text-[38px] md:leading-[44px]">
-                  One calm workspace for two families coming together.
-                </h2>
-              </div>
-              <div className="flex max-w-prose flex-col gap-base lg:col-span-7">
-                <p className="text-base leading-[26px] text-on-surface-secondary text-pretty">
-                  Planning an Indian wedding often means juggling scattered spreadsheets, endless
-                  message threads, and last-minute guest updates. MyDreamWedding replaces the noise
-                  with a single, quiet operating system built for couples, parents, and
-                  coordinators.
-                </p>
-                <p className="text-sm leading-[22px] text-on-surface-secondary text-pretty">
-                  Track every ceremony from Roka to Reception, manage household guest lists with
-                  event-level RSVPs, record vendor agreements in Indian Rupees, and preserve every
-                  photograph in a private family gallery.
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Product Dashboard Preview */}
-        <section id="preview" className="border-t border-outline py-3xl md:py-4xl">
-          <div className="mx-auto max-w-7xl px-base md:px-xl">
-            <div className="mb-xl flex flex-col justify-between gap-base md:flex-row md:items-end">
-              <div>
-                <p className="mb-xs text-xs font-medium uppercase leading-4 tracking-[0.14em] text-on-surface-secondary">
-                  The Workspace
-                </p>
-                <h2 className="text-[24px] font-semibold leading-8 tracking-[-0.01em] text-on-surface md:text-[28px] md:leading-9">
-                  Clarity across every ceremony and detail
-                </h2>
-              </div>
-              <p className="max-w-(--container-md) text-sm leading-[22px] text-on-surface-secondary">
-                A unified command centre for Aarav &amp; Meera&apos;s three-day celebration in
-                Udaipur.
-              </p>
-            </div>
-
-            <div className="overflow-hidden rounded-md border border-outline bg-surface-elevated">
-              <div className="flex flex-wrap items-center justify-between gap-base border-b border-outline bg-surface px-lg py-base">
-                <div className="flex flex-wrap items-center gap-base">
-                  <span className="font-editorial text-2xl font-medium leading-8 text-on-surface">
-                    Aarav &amp; Meera
-                  </span>
-                  <span aria-hidden="true" className="hidden text-outline-strong sm:inline">
-                    |
-                  </span>
-                  <span className="text-[13px] leading-5 tabular-nums text-on-surface-secondary">
-                    14 February 2027 · Udaipur, Rajasthan
-                  </span>
-                </div>
-                <Badge variant="primary" className="tabular-nums">
-                  42 days to go
-                </Badge>
-              </div>
-
-              <dl className="grid grid-cols-2 divide-y divide-outline border-b border-outline md:grid-cols-3 md:divide-x md:divide-y-0 lg:grid-cols-6">
-                {PREVIEW_METRICS.map((metric) => (
-                  <div key={metric.label} className="p-base md:p-lg">
-                    <dt className="text-xs font-medium leading-4 text-on-surface-secondary">
-                      {metric.label}
-                    </dt>
-                    <dd className="mt-xs text-xl font-semibold leading-7 tabular-nums text-on-surface">
-                      {metric.value}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-
-              <div className="grid grid-cols-1 divide-y divide-outline lg:grid-cols-12 lg:divide-x lg:divide-y-0">
-                <div className="p-lg lg:col-span-7">
-                  <h3 className="mb-base text-base font-semibold leading-6 text-on-surface">
-                    Upcoming Ceremonies
-                  </h3>
-                  <div className="divide-y divide-outline">
-                    {PREVIEW_CEREMONIES.map((ceremony) => (
-                      <div
-                        key={ceremony.name}
-                        className="flex flex-wrap items-center justify-between gap-base py-md"
-                      >
-                        <div>
-                          <p className="text-sm font-medium leading-[22px] text-on-surface">
-                            {ceremony.name}
-                          </p>
-                          <p className="text-[13px] leading-5 text-on-surface-secondary">
-                            {ceremony.venue}
-                          </p>
-                        </div>
-                        <Badge variant={ceremony.variant} className="tabular-nums">
-                          {ceremony.status}
-                        </Badge>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="bg-surface p-lg lg:col-span-5">
-                  <h3 className="mb-base text-base font-semibold leading-6 text-on-surface">
-                    Recent Expenses
-                  </h3>
-                  <div className="divide-y divide-outline">
-                    {PREVIEW_EXPENSES.map((expense) => (
-                      <div
-                        key={expense.title}
-                        className="flex items-center justify-between gap-base py-md"
-                      >
-                        <div>
-                          <p className="text-sm leading-[22px] text-on-surface">{expense.title}</p>
-                          <p className="text-[13px] leading-5 text-on-surface-secondary">
-                            {expense.vendor}
-                          </p>
-                        </div>
-                        <span className="shrink-0 text-sm font-medium leading-[22px] tabular-nums text-on-surface">
-                          {formatINR(expense.paise)}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Alternating Editorial Sections */}
-        <section className="border-t border-outline bg-surface-elevated py-3xl md:py-4xl">
-          <div className="mx-auto flex max-w-7xl flex-col gap-4xl px-base md:px-xl">
-            <div className="grid grid-cols-1 items-center gap-xl lg:grid-cols-12 lg:gap-3xl">
-              <div className="lg:col-span-6">
-                <div className="relative aspect-[4/3] w-full overflow-hidden rounded-md border border-outline">
-                  <Image
-                    src="/images/mehendi-courtyard.jpg"
-                    alt="Sunlit courtyard prepared for a Mehendi afternoon with brass vessels and ivory cushions"
-                    fill
-                    sizes="(min-width: 1024px) 50vw, 100vw"
-                    className="object-cover"
-                  />
-                </div>
-              </div>
-              <div className="flex flex-col gap-base lg:col-span-6">
-                <p className="text-xs font-medium uppercase leading-4 tracking-[0.14em] text-on-surface-secondary">
-                  Collaboration &amp; Invitations
-                </p>
-                <h2 className="font-editorial text-[28px] font-medium leading-[34px] tracking-[-0.01em] text-on-surface text-balance md:text-[38px] md:leading-[44px]">
-                  Invite guests to the exact ceremonies meant for them.
-                </h2>
-                <p className="text-base leading-[26px] text-on-surface-secondary text-pretty">
-                  An intimate Roka, a lively Mehendi, and a grand Reception rarely share the same
-                  guest list. Send personalised digital invitations with event-level visibility and
-                  effortless one-tap RSVPs—no app download or guest account required.
-                </p>
-                <ul className="flex flex-col gap-sm pt-sm text-sm leading-[22px] text-on-surface">
-                  {COLLABORATION_POINTS.map((point) => (
-                    <li key={point} className="flex items-start gap-sm">
-                      <svg
-                        width="18"
-                        height="18"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        aria-hidden="true"
-                        className="mt-0.5 shrink-0 text-primary"
-                      >
-                        <path d="M5 13l4 4L19 7" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                      <span>{point}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-
-            <div
-              id="wedding-websites"
-              className="grid grid-cols-1 items-center gap-xl lg:grid-cols-12 lg:gap-3xl"
-            >
-              <div className="order-2 flex flex-col gap-base lg:order-1 lg:col-span-6">
-                <p className="text-xs font-medium uppercase leading-4 tracking-[0.14em] text-on-surface-secondary">
-                  Websites &amp; Memories
-                </p>
-                <h2 className="font-editorial text-[28px] font-medium leading-[34px] tracking-[-0.01em] text-on-surface text-balance md:text-[38px] md:leading-[44px]">
-                  A bespoke wedding website and a private family archive.
-                </h2>
-                <p className="text-base leading-[26px] text-on-surface-secondary text-pretty">
-                  Publish your wedding details in minutes with three editorial themes—Heritage, The
-                  Editorial, and Garden Ceremony. When celebrations begin, place a printed ivory QR
-                  card on dining tables so guests can upload candid moments straight into your
-                  private gallery.
-                </p>
-                <div className="flex flex-wrap gap-sm pt-sm">
-                  {["Heritage", "The Editorial", "Garden Ceremony"].map((theme) => (
-                    <span
-                      key={theme}
-                      className="rounded-sm border border-outline bg-surface px-md py-xs text-xs font-medium leading-4 text-on-surface"
-                    >
-                      {theme}
-                    </span>
-                  ))}
-                </div>
-              </div>
-              <div id="memories" className="order-1 lg:order-2 lg:col-span-6">
-                <div className="relative aspect-[16/10] w-full overflow-hidden rounded-md border border-outline">
-                  <Image
-                    src="/images/sangeet-lanterns.jpg"
-                    alt="Evening Udaipur courtyard illuminated by warm brass lanterns and ivory linen tables"
-                    fill
-                    sizes="(min-width: 1024px) 50vw, 100vw"
-                    className="object-cover"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Three-Step Onboarding Overview */}
-        <section id="how-it-works" className="scroll-mt-20 border-t border-outline py-3xl md:py-4xl">
-          <div className="mx-auto max-w-7xl px-base md:px-xl">
-            <div className="mb-xl max-w-(--container-2xl)">
-              <p className="mb-xs text-xs font-medium uppercase leading-4 tracking-[0.14em] text-on-surface-secondary">
-                Getting Started
-              </p>
-              <h2 className="font-editorial text-[28px] font-medium leading-[34px] text-on-surface md:text-[38px] md:leading-[44px]">
-                Thoughtfully structured from day one.
-              </h2>
-            </div>
-
-            <ol className="grid grid-cols-1 border-t border-outline md:grid-cols-3">
-              {ONBOARDING_STEPS.map((item, index) => (
-                <li
-                  key={item.step}
-                  className={`flex flex-col gap-sm py-lg border-b border-outline md:border-b-0 ${
-                    index === 0
-                      ? "md:border-r md:pr-lg"
-                      : index === 1
-                        ? "md:border-r md:px-lg"
-                        : "md:pl-lg"
-                  }`}
-                >
-                  <span className="text-xs font-medium leading-4 text-on-surface-secondary">
-                    {item.step}
-                  </span>
-                  <h3 className="text-xl font-semibold leading-7 tracking-[-0.01em] text-on-surface">
-                    {item.title}
-                  </h3>
-                  <p className="text-sm leading-[22px] text-on-surface-secondary">
-                    {item.description}
-                  </p>
+        <div id="experience" className="mx-auto max-w-[1184px] scroll-mt-24 px-base sm:px-xl">
+          <WorkspacePreview />
+          <section id="how-it-works" className="scroll-mt-20 py-16 text-center lg:py-24">
+            <h2 className="font-editorial text-4xl font-semibold sm:text-5xl">How it works</h2>
+            <ol className="mt-xl grid gap-xl md:grid-cols-3">
+              {steps.map(([title, description], index) => (
+                <li key={title}>
+                  <span aria-hidden="true" className="font-editorial text-3xl italic text-primary">0{index + 1}</span>
+                  <h3 className="mt-sm font-semibold">{title}</h3>
+                  <p className="mt-xs text-sm leading-6 text-on-surface-secondary">{description}</p>
                 </li>
               ))}
             </ol>
-          </div>
-        </section>
+          </section>
 
-        {/* Final Call to Action */}
-        <section className="border-t border-outline bg-surface-muted py-3xl md:py-4xl">
-          <div className="mx-auto flex max-w-(--container-3xl) flex-col items-center gap-lg px-base text-center md:px-xl">
-            <h2 className="font-editorial text-[28px] font-medium leading-[34px] text-on-surface text-balance md:text-[38px] md:leading-[44px]">
-              Begin planning with calm and clarity.
-            </h2>
-            <p className="max-w-(--container-xl) text-base leading-[26px] text-on-surface-secondary text-pretty">
-              Set up your wedding workspace for free and invite your family to collaborate together.
-            </p>
-            <Link
-              href="/signup"
-              className="inline-flex min-h-[44px] items-center justify-center rounded-sm bg-primary px-xl py-md text-sm font-medium leading-5 text-on-primary transition-colors duration-[120ms] ease-out hover:bg-primary-hover"
-            >
-              Plan Your Wedding
-            </Link>
+          <div className="grid gap-xl md:grid-cols-2">
+            <section id="wedding-websites" className="scroll-mt-24">
+              <Image src="/images/mehendi-courtyard.jpg" alt="Ivory cushions in a courtyard prepared for Mehendi" width={800} height={500} sizes="(min-width: 768px) 50vw, 100vw" className="aspect-[8/5] w-full rounded-md object-cover" />
+              <h2 className="mt-base font-editorial text-3xl font-semibold">Wedding website themes</h2>
+              <p className="mt-xs text-sm text-on-surface-secondary">Choose a theme and share your schedule with guests.</p>
+            </section>
+            <section id="memories" className="scroll-mt-24">
+              <Image src="/images/sangeet-lanterns.jpg" alt="Lanterns lighting a Udaipur courtyard at dusk" width={800} height={500} sizes="(min-width: 768px) 50vw, 100vw" className="aspect-[8/5] w-full rounded-md object-cover" />
+              <h2 className="mt-base font-editorial text-3xl font-semibold">Private photo gallery</h2>
+              <p className="mt-xs text-sm text-on-surface-secondary">Guests scan a QR code to share their photos.</p>
+            </section>
           </div>
-        </section>
+          <div className="py-16 text-center">
+            <StartPlanning />
+          </div>
+        </div>
       </main>
 
       <footer className="border-t border-outline bg-surface py-xl">

@@ -6,8 +6,7 @@ import { useEffect, useRef, useState } from "react";
 const NAV_LINKS = [
   { href: "#experience", label: "Features" },
   { href: "#how-it-works", label: "How It Works" },
-  { href: "#wedding-websites", label: "Wedding Websites" },
-  { href: "#memories", label: "Gallery" },
+  { href: "#wedding-websites", label: "Themes" },
 ] as const;
 
 export function LandingHeader() {
@@ -28,7 +27,7 @@ export function LandingHeader() {
 
   return (
     <header className="sticky top-0 z-30 border-b border-outline bg-surface">
-      <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-lg px-base md:px-xl">
+      <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-sm px-base md:px-xl">
         <Link
           href="#top"
           aria-label="MyDreamWedding home"
@@ -55,13 +54,8 @@ export function LandingHeader() {
             <circle cx="20.5" cy="19.5" r="3.5" stroke="#B39A68" strokeWidth="1.4" />
             <path d="M7 28H29" stroke="#243D32" strokeWidth="1.5" strokeLinecap="round" />
           </svg>
-          <span className="flex flex-col leading-none">
-            <span className="font-editorial text-2xl font-medium leading-7 tracking-tight text-on-surface">
-              MyDreamWedding
-            </span>
-            <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-on-surface-secondary">
-              Every moment, together
-            </span>
+          <span className="font-editorial text-xl font-semibold tracking-tight sm:text-2xl">
+            MyDreamWedding
           </span>
         </Link>
 
@@ -88,7 +82,7 @@ export function LandingHeader() {
             href="/signup"
             className="inline-flex min-h-[44px] items-center justify-center rounded-sm bg-primary px-lg py-sm text-sm font-medium leading-5 text-on-primary transition-colors duration-[120ms] ease-out hover:bg-primary-hover"
           >
-            Plan Your Wedding
+            Start Planning
           </Link>
         </div>
 
@@ -142,7 +136,7 @@ export function LandingHeader() {
               onClick={() => setMenuOpen(false)}
               className="inline-flex min-h-[44px] items-center justify-center rounded-sm bg-primary text-sm font-medium text-on-primary hover:bg-primary-hover"
             >
-              Plan Your Wedding
+              Start Planning
             </Link>
           </div>
         </nav>

@@ -11,20 +11,24 @@ describe("Marketing landing page", () => {
     const main = screen.getByRole("main");
     const heading = screen.getByRole("heading", {
       level: 1,
-      name: /Your wedding\. Your family\. One beautiful plan\./i,
+      name: /Plan your entire wedding\. Together\./i,
     });
     expect(main.contains(heading)).toBe(true);
+    expect(screen.getByRole("region", { name: "Workspace preview" })).toBeTruthy();
+    for (const link of main.querySelectorAll('a[href^="#"]')) {
+      expect(document.querySelector(link.getAttribute("href")!)).toBeTruthy();
+    }
     expect(screen.getByText("₹12,45,000")).toBeTruthy();
     expect(screen.getByText("Aarav & Meera")).toBeTruthy();
     expect(screen.getByText("42 days to go")).toBeTruthy();
     expect(
       screen.getByRole("img", {
-        name: /Sunlit sandstone mandap in a Udaipur courtyard/i,
+        name: /Udaipur courtyard/i,
       }),
     ).toBeTruthy();
   });
 
-  test("routes all Sign In and Plan Your Wedding CTAs to /login and /signup", () => {
+  test("routes all Sign In and Start Planning CTAs to /login and /signup", () => {
     render(<Home />);
 
     const signInLinks = screen.getAllByRole("link", { name: "Sign In" });
@@ -33,7 +37,7 @@ describe("Marketing landing page", () => {
       expect(link.getAttribute("href")).toBe("/login");
     }
 
-    const planLinks = screen.getAllByRole("link", { name: "Plan Your Wedding" });
+    const planLinks = screen.getAllByRole("link", { name: "Start Planning" });
     expect(planLinks.length).toBeGreaterThanOrEqual(3);
     for (const link of planLinks) {
       expect(link.getAttribute("href")).toBe("/signup");
@@ -62,7 +66,7 @@ describe("Marketing landing page", () => {
       "/login",
     );
     expect(
-      within(mobileNav).getByRole("link", { name: "Plan Your Wedding" }).getAttribute("href"),
+      within(mobileNav).getByRole("link", { name: "Start Planning" }).getAttribute("href"),
     ).toBe("/signup");
 
     const closeBtn = screen.getByRole("button", { name: "Close menu" });

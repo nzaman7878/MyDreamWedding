@@ -36,11 +36,13 @@ const ROLE_OPTIONS = [
 export interface MemberInvitationsPanelProps {
   initialInvitations: MemberInvitationSummary[];
   timeZone: string;
+  embedded?: boolean;
 }
 
 export function MemberInvitationsPanel({
   initialInvitations,
   timeZone,
+  embedded = false,
 }: MemberInvitationsPanelProps) {
   const [invitations, setInvitations] = useState<MemberInvitationSummary[]>(initialInvitations);
   const [email, setEmail] = useState("");
@@ -113,17 +115,19 @@ export function MemberInvitationsPanel({
 
   return (
     <div className="flex flex-col gap-xl">
-      <div className="border-b border-outline pb-lg">
-        <p className="mb-xs text-xs font-medium uppercase leading-4 tracking-[0.14em] text-on-surface-secondary">
-          Settings
-        </p>
-        <h1 className="font-editorial text-[32px] font-medium leading-[38px] text-on-surface md:text-[38px] md:leading-[44px]">
-          Member Invitations
-        </h1>
-        <p className="mt-xs text-sm leading-[22px] text-on-surface-secondary">
-          Invite parents, siblings, and trusted family organisers to collaborate on your wedding.
-        </p>
-      </div>
+      {embedded ? null : (
+        <div className="border-b border-outline pb-lg">
+          <p className="mb-xs text-xs font-medium uppercase leading-4 tracking-[0.14em] text-on-surface-secondary">
+            Settings
+          </p>
+          <h1 className="font-editorial text-[32px] font-medium leading-[38px] text-on-surface md:text-[38px] md:leading-[44px]">
+            Member Invitations
+          </h1>
+          <p className="mt-xs text-sm leading-[22px] text-on-surface-secondary">
+            Invite parents, siblings, and trusted family organisers to collaborate on your wedding.
+          </p>
+        </div>
+      )}
 
       <form
         onSubmit={handleInvite}

@@ -55,7 +55,7 @@ describe("WorkspaceShell", () => {
     );
   });
 
-  test("hides admin-only member invitations link from managers", () => {
+  test("displays wedding members navigation link for managers as well", () => {
     render(
       <WorkspaceShell
         weddingTitle="Aarav & Meera"
@@ -74,6 +74,7 @@ describe("WorkspaceShell", () => {
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       "/app",
       "/app/settings/wedding",
+      "/app/settings/members",
     ]);
   });
 

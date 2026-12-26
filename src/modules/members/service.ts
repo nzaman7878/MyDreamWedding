@@ -363,6 +363,180 @@ export async function acceptMemberInvitation(
   }
 }
 
+export interface WeddingMemberRosterItem {
+  membershipId: string;
+  user: {
+    id: string;
+    name: string;
+    email: string;
+  };
+  role: MembershipRole;
+  joinedAt: string;
+}
+
+export async function listWeddingMembers(weddingId: string): Promise<WeddingMemberRosterItem[]> {
+  await connectDB();
+  const WeddingMembership = getWeddingMembershipModel();
+  const User = getUserModel();
+
+  const memberships = await WeddingMembership.find({
+    weddingId: new Types.ObjectId(weddingId),
+  })
+    .sort({ joinedAt: 1 })
+    .lean();
+
+  if (memberships.length === 0) return [];
+
+  const userIds = memberships.map((m) => m.userId);
+  const users = await User.find({ _id: { $in: userIds } })
+    .select("name email")
+    .lean();
+  const userById = new Map(users.map((u) => [u._id.toString(), u]));
+
+  return memberships
+    .map((membership) => {
+      const user = userById.get(membership.userId.toString());
+      if (!user) return null;
+      return {
+        membershipId: membership._id.toString(),
+        user: {
+          id: user._id.toString(),
+          name: user.name,
+          email: user.email,
+        },
+        role: membership.role,
+        joinedAt: membership.joinedAt.toISOString(),
+      };
+    })
+    .filter((item): item is WeddingMemberRosterItem => item !== null);
+}
+
+export async function updateMemberRole(
+  weddingId: string,
+  membershipId: string,
+  newRole: MembershipRole,
+): Promise<WeddingMemberRosterItem> {
+  const { connection } = await connectDB();
+  const Wedding = getWeddingModel();
+  const WeddingMembership = getWeddingMembershipModel();
+  const User = getUserModel();
+
+  const weddingObjectId = new Types.ObjectId(weddingId);
+  const membershipObjectId = new Types.ObjectId(membershipId);
+
+  return connection.transaction(async (session) => {
+    // Serialize concurrent Admin role/removal transactions on the parent wedding document to prevent write skew.
+    const lockedWedding = await Wedding.findOneAndUpdate(
+      { _id: weddingObjectId, deletedAt: null },
+      { $inc: { membershipVersion: 1 } },
+      { returnDocument: "after", session },
+    ).lean();
+    if (!lockedWedding) {
+      throw notFoundError("Wedding workspace was not found.");
+    }
+
+    const target = await WeddingMembership.findOne({
+      _id: membershipObjectId,
+      weddingId: weddingObjectId,
+    })
+      .session(session)
+      .lean();
+    if (!target) {
+      throw notFoundError("Wedding member was not found.");
+    }
+
+    if (target.role === "ADMIN" && newRole !== "ADMIN") {
+      const adminCount = await WeddingMembership.countDocuments({
+        weddingId: weddingObjectId,
+        role: "ADMIN",
+      }).session(session);
+      if (adminCount <= 1) {
+        throw conflictError("A wedding must have at least one Admin.", "LAST_ADMIN");
+      }
+    }
+
+    const updated =
+      target.role === newRole
+        ? target
+        : await WeddingMembership.findOneAndUpdate(
+            { _id: target._id, weddingId: weddingObjectId },
+            { $set: { role: newRole } },
+            { returnDocument: "after", session },
+          ).lean();
+    if (!updated) {
+      throw notFoundError("Wedding member was not found.");
+    }
+
+    const user = await User.findById(updated.userId)
+      .select("name email")
+      .session(session)
+      .lean();
+    if (!user) {
+      throw notFoundError("Wedding member account was not found.");
+    }
+
+    return {
+      membershipId: updated._id.toString(),
+      user: {
+        id: user._id.toString(),
+        name: user.name,
+        email: user.email,
+      },
+      role: updated.role,
+      joinedAt: updated.joinedAt.toISOString(),
+    };
+  });
+}
+
+export async function removeWeddingMember(
+  weddingId: string,
+  membershipId: string,
+): Promise<void> {
+  const { connection } = await connectDB();
+  const Wedding = getWeddingModel();
+  const WeddingMembership = getWeddingMembershipModel();
+
+  const weddingObjectId = new Types.ObjectId(weddingId);
+  const membershipObjectId = new Types.ObjectId(membershipId);
+
+  await connection.transaction(async (session) => {
+    // Serialize concurrent Admin role/removal transactions on the parent wedding document to prevent write skew.
+    const lockedWedding = await Wedding.findOneAndUpdate(
+      { _id: weddingObjectId, deletedAt: null },
+      { $inc: { membershipVersion: 1 } },
+      { returnDocument: "after", session },
+    ).lean();
+    if (!lockedWedding) {
+      throw notFoundError("Wedding workspace was not found.");
+    }
+
+    const target = await WeddingMembership.findOne({
+      _id: membershipObjectId,
+      weddingId: weddingObjectId,
+    })
+      .session(session)
+      .lean();
+    if (!target) {
+      throw notFoundError("Wedding member was not found.");
+    }
+
+    if (target.role === "ADMIN") {
+      const adminCount = await WeddingMembership.countDocuments({
+        weddingId: weddingObjectId,
+        role: "ADMIN",
+      }).session(session);
+      if (adminCount <= 1) {
+        throw conflictError("A wedding must have at least one Admin.", "LAST_ADMIN");
+      }
+    }
+
+    await WeddingMembership.deleteOne(
+      { _id: target._id, weddingId: weddingObjectId },
+      { session },
+    );
+  });
+}
+
 export async function getPublicMemberInvitation(
   rawToken: string,
   now = new Date(),

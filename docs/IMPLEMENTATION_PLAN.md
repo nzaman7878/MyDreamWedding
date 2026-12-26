@@ -87,7 +87,7 @@ Use **Phase 01** through **Phase 41** for day-to-day work. The original PRD stag
   **Verify** — Race two accepts. Reject wrong email, revoked links and existing memberships without partial writes.<br>
   **Commit** — `feat(members): accept invitations transactionally`
 
-- [ ] **Phase 14 — Member administration**<br>
+- [x] **Phase 14 — Member administration**<br>
   Build roster, role editing and removal with concurrency-safe last-Admin enforcement and fresh permissions.<br>
   **Verify** — Race two Admin removals or demotions. Verify one remains and removed sessions lose access.<br>
   **Commit** — `feat(members): manage roles and protect the final admin`

@@ -49,6 +49,7 @@ export interface WeddingDocument {
   gallery: WeddingGallery;
   livestream: WeddingLivestream;
   createdByUserId: Types.ObjectId;
+  membershipVersion: number;
   deletedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
@@ -88,6 +89,7 @@ const weddingSchema = new Schema<WeddingDocument>(
       isEnabled: { type: Boolean, required: true, default: false },
     },
     createdByUserId: { type: Schema.Types.ObjectId, ref: "User", required: true },
+    membershipVersion: { type: Number, required: true, default: 0, select: false },
     deletedAt: { type: Date, default: null },
   },
   { timestamps: true, collection: "weddings" },

@@ -25,12 +25,7 @@ interface NavItem {
 const NAV_ITEMS: readonly NavItem[] = [
   { href: "/app", label: "Dashboard", section: "Workspace" },
   { href: "/app/settings/wedding", label: "Wedding Details", section: "Settings" },
-  {
-    href: "/app/settings/members",
-    label: "Member Invitations",
-    section: "Settings",
-    adminOnly: true,
-  },
+  { href: "/app/settings/members", label: "Wedding Members", section: "Settings" },
 ];
 
 function NavIcon({ href }: { href: string }) {

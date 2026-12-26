@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AuthShell } from "@/components/auth/auth-shell";
+import { AcceptInvitationPanel } from "@/components/members/accept-invitation-panel";
 import { Badge } from "@/components/ui";
 import { formatWeddingDate } from "@/lib/format";
+import { getServerSession } from "@/modules/auth/server";
 import { memberInvitationTokenSchema } from "@/modules/members/schemas";
 import { getPublicMemberInvitation } from "@/modules/members/service";
+import { getWeddingSummaryForUser } from "@/modules/wedding/service";
 import { isApiError } from "@/server/http/errors";
 
 export const metadata: Metadata = {
@@ -37,6 +40,9 @@ export default async function MemberInvitePage({ searchParams }: MemberInvitePag
     }
   }
 
+  const session = preview ? await getServerSession() : null;
+  const weddingSummary = session ? await getWeddingSummaryForUser(session.user.id) : null;
+
   return (
     <AuthShell
       imageSrc="/images/auth-signin.jpg"
@@ -44,7 +50,7 @@ export default async function MemberInvitePage({ searchParams }: MemberInvitePag
       panelTitle="Plan together as one family."
       panelDescription="Wedding Admins and Managers share the same calm workspace for ceremonies, guests, vendors, and memories."
     >
-      {preview ? (
+      {preview && parsed.success ? (
         <div className="flex flex-col gap-lg">
           <div>
             <p className="mb-xs text-xs font-medium uppercase leading-4 tracking-[0.14em] text-on-surface-secondary">
@@ -75,17 +81,17 @@ export default async function MemberInvitePage({ searchParams }: MemberInvitePag
                 {formatWeddingDate(preview.expiresAt)}
               </span>
             </div>
-            <p className="border-t border-outline pt-base text-[13px] leading-5 text-on-surface-secondary">
-              {preview.requiresLogin
-                ? "Sign in with this email address when invitation acceptance is enabled."
-                : "Create an account with this email address when invitation acceptance is enabled."}
-            </p>
+
+            <AcceptInvitationPanel
+              token={parsed.data}
+              invitedEmail={preview.email}
+              requiresLogin={preview.requiresLogin}
+              currentUserEmail={session?.user.email ?? null}
+              hasExistingWedding={weddingSummary?.wedding !== null && weddingSummary !== null}
+            />
           </section>
 
-          <Link
-            href="/"
-            className="text-center text-sm font-medium text-primary hover:underline"
-          >
+          <Link href="/" className="text-center text-sm font-medium text-primary hover:underline">
             Learn about MyDreamWedding
           </Link>
         </div>

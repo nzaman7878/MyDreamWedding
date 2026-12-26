@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Button, InputField } from "@/components/ui";
+import { buildAuthHref, getSafeNextPath } from "@/lib/safe-redirect";
 import { PasswordField } from "./password-field";
 
 interface ErrorPayload {
@@ -14,10 +15,15 @@ interface ErrorPayload {
   };
 }
 
-export function SignupForm() {
+export interface SignupFormProps {
+  nextPath?: string | null;
+  defaultEmail?: string;
+}
+
+export function SignupForm({ nextPath, defaultEmail = "" }: SignupFormProps = {}) {
   const router = useRouter();
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(defaultEmail);
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -45,7 +51,7 @@ export function SignupForm() {
         return;
       }
 
-      router.push("/onboarding/create-wedding");
+      router.push(getSafeNextPath(nextPath, "/onboarding/create-wedding"));
       router.refresh();
     } catch {
       setFormError("Unable to reach the server. Please check your connection and try again.");
@@ -123,7 +129,7 @@ export function SignupForm() {
 
       <p className="mt-5 text-center text-sm leading-[22px] text-on-surface-secondary">
         Already have a workspace?{" "}
-        <Link href="/login" className="font-semibold text-primary underline-offset-4 hover:underline">
+        <Link href={buildAuthHref("/login", nextPath)} className="font-semibold text-primary underline-offset-4 hover:underline">
           Sign in
         </Link>
       </p>

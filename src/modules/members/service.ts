@@ -14,6 +14,7 @@ import { sendEmail } from "@/server/email/resend";
 import { buildMemberInvitationEmail } from "@/server/email/templates";
 import { getServerEnv } from "@/server/env";
 import {
+  ApiError,
   conflictError,
   invalidTokenError,
   notFoundError,
@@ -223,6 +224,142 @@ export async function revokeMemberInvitation(
 
   if (!updated) {
     throw notFoundError("Pending invitation was not found.");
+  }
+}
+
+export interface AcceptedMemberInvitation {
+  weddingId: string;
+  role: MembershipRole;
+}
+
+export async function acceptMemberInvitation(
+  userId: string,
+  rawToken: string,
+  now = new Date(),
+): Promise<AcceptedMemberInvitation> {
+  const { connection } = await connectDB();
+  const Invitation = getWeddingMemberInvitationModel();
+  const Wedding = getWeddingModel();
+  const WeddingMembership = getWeddingMembershipModel();
+  const User = getUserModel();
+
+  const userObjectId = new Types.ObjectId(userId);
+  const tokenHash = hashToken(rawToken, MEMBER_INVITE_TOKEN_PURPOSE);
+
+  try {
+    return await connection.transaction(async (session) => {
+      const invitation = await Invitation.findOne({ tokenHash }).session(session).lean();
+      if (!invitation || invitation.status === "REVOKED") {
+        throw invalidTokenError("This invitation link is invalid or unavailable.");
+      }
+
+      if (invitation.status === "ACCEPTED") {
+        throw conflictError(
+          "This invitation has already been accepted.",
+          "INVITATION_ALREADY_ACCEPTED",
+        );
+      }
+
+      if (invitation.expiresAt.getTime() <= now.getTime()) {
+        throw tokenExpiredError(
+          "This invitation link has expired. Ask a wedding Admin to send a new invitation.",
+        );
+      }
+
+      const user = await User.findById(userObjectId)
+        .select("emailNormalized")
+        .session(session)
+        .lean();
+      if (!user) {
+        throw invalidTokenError("This invitation link is invalid or unavailable.");
+      }
+
+      if (user.emailNormalized !== invitation.emailNormalized) {
+        throw new ApiError(
+          403,
+          "INVITATION_EMAIL_MISMATCH",
+          "Sign in with the invited email address to accept this invitation.",
+        );
+      }
+
+      const weddingExists = await Wedding.exists({
+        _id: invitation.weddingId,
+        deletedAt: null,
+      }).session(session);
+      if (!weddingExists) {
+        throw invalidTokenError("This invitation link is invalid or unavailable.");
+      }
+
+      const existingMembership = await WeddingMembership.exists({
+        userId: userObjectId,
+      }).session(session);
+      if (existingMembership) {
+        throw conflictError(
+          "Your account already belongs to a wedding workspace.",
+          "ALREADY_HAS_WEDDING",
+        );
+      }
+
+      const consumed = await Invitation.findOneAndUpdate(
+        {
+          _id: invitation._id,
+          status: "PENDING",
+          expiresAt: { $gt: now },
+        },
+        {
+          $set: {
+            status: "ACCEPTED",
+            acceptedByUserId: userObjectId,
+            acceptedAt: now,
+          },
+        },
+        { returnDocument: "after", session },
+      ).lean();
+
+      if (!consumed) {
+        const latest = await Invitation.findById(invitation._id)
+          .select("status expiresAt")
+          .session(session)
+          .lean();
+        if (latest?.status === "ACCEPTED") {
+          throw conflictError(
+            "This invitation has already been accepted.",
+            "INVITATION_ALREADY_ACCEPTED",
+          );
+        }
+        if (latest && latest.expiresAt.getTime() <= now.getTime()) {
+          throw tokenExpiredError(
+            "This invitation link has expired. Ask a wedding Admin to send a new invitation.",
+          );
+        }
+        throw invalidTokenError("This invitation link is invalid or unavailable.");
+      }
+
+      await WeddingMembership.create(
+        [
+          {
+            userId: userObjectId,
+            weddingId: consumed.weddingId,
+            role: consumed.role,
+            joinedAt: now,
+          },
+        ],
+        { session },
+      );
+
+      return {
+        weddingId: consumed.weddingId.toString(),
+        role: consumed.role,
+      };
+    });
+  } catch (error) {
+    if (isDuplicateKeyError(error)) {
+      throw conflictError(
+        "Your account already belongs to a wedding workspace.",
+        "ALREADY_HAS_WEDDING",
+      );
+    }
+    throw error;
   }
 }
 

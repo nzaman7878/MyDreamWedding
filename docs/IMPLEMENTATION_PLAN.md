@@ -82,7 +82,7 @@ Use **Phase 01** through **Phase 41** for day-to-day work. The original PRD stag
   **Verify** — Deny Manager writes. Test duplicates, cancellation, expiry and token redaction.<br>
   **Commit** — `feat(members): invite family organisers by email`
 
-- [ ] **Phase 13 — Invitation acceptance**<br>
+- [x] **Phase 13 — Invitation acceptance**<br>
   Preserve invite across login or signup. Match email and atomically consume invitation and create membership.<br>
   **Verify** — Race two accepts. Reject wrong email, revoked links and existing memberships without partial writes.<br>
   **Commit** — `feat(members): accept invitations transactionally`

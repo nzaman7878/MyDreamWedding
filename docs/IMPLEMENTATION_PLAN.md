@@ -72,7 +72,7 @@ Use **Phase 01** through **Phase 41** for day-to-day work. The original PRD stag
   **Verify** — Test missing membership, foreign IDs, forged tenant fields and both authorised roles.<br>
   **Commit** — `feat(wedding): scope workspace settings to membership`
 
-- [ ] **Phase 11 — Dashboard shell**<br>
+- [x] **Phase 11 — Dashboard shell**<br>
   Build protected layout, drawer, navigation and dashboard contract. Show only available data and extend it as each module lands.<br>
   **Verify** — Verify redirects, wedding identity, empty states and mobile focus restoration.<br>
   **Commit** — `feat(dashboard): add protected workspace navigation and overview`

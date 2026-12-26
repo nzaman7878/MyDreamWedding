@@ -1,16 +1,18 @@
 "use client";
 
-import { useId, useState, type ComponentPropsWithRef } from "react";
+import { useId, useState, type ComponentPropsWithRef, type ReactNode } from "react";
 import { cn } from "@/lib/format";
 
 export interface PasswordFieldProps extends Omit<ComponentPropsWithRef<"input">, "type"> {
   label: string;
+  labelAction?: ReactNode;
   hint?: string;
   error?: string;
 }
 
 export function PasswordField({
   label,
+  labelAction,
   hint,
   error,
   id,
@@ -28,17 +30,20 @@ export function PasswordField({
 
   return (
     <div className="flex flex-col gap-xs">
-      <label
-        htmlFor={fieldId}
-        className="text-xs font-medium leading-4 tracking-[0.015em] text-on-surface"
-      >
-        {label}
-        {required ? (
-          <span aria-hidden="true" className="ml-1 text-error">
-            *
-          </span>
-        ) : null}
-      </label>
+      <div className="flex flex-wrap items-center justify-between gap-x-sm">
+        <label
+          htmlFor={fieldId}
+          className="text-xs font-medium leading-4 tracking-[0.015em] text-on-surface"
+        >
+          {label}
+          {required ? (
+            <span aria-hidden="true" className="ml-1 text-error">
+              *
+            </span>
+          ) : null}
+        </label>
+        {labelAction}
+      </div>
       <div className="relative flex items-center">
         <input
           id={fieldId}

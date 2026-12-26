@@ -56,19 +56,19 @@ export function SignupForm() {
 
   return (
     <div>
-      <div className="mb-xl">
-        <h1 className="font-editorial text-[32px] font-medium leading-[38px] text-on-surface md:text-[38px] md:leading-[44px]">
+      <div className="mb-5 text-center">
+        <h1 className="font-editorial text-[32px] font-medium leading-[38px] text-primary md:text-[38px] md:leading-[44px]">
           Begin your wedding plan
         </h1>
         <p className="mt-xs text-sm leading-[22px] text-on-surface-secondary">
-          Create your workspace in under two minutes and invite your family when ready.
+          Create your workspace and invite family when you’re ready.
         </p>
       </div>
 
       <form
         onSubmit={handleSubmit}
         noValidate
-        className="flex flex-col gap-lg rounded-md border border-outline bg-surface-elevated p-lg sm:p-xl"
+        className="flex flex-col gap-5 rounded-md border border-outline bg-surface-elevated p-5 sm:p-lg [&_input]:h-12 [&_input]:text-base sm:[&_input]:text-sm [&_label]:text-sm [&_label]:leading-5"
       >
         {formError ? (
           <div
@@ -107,7 +107,7 @@ export function SignupForm() {
           label="Password"
           name="password"
           autoComplete="new-password"
-          placeholder="At least 8 characters"
+          placeholder="Create a password"
           hint="Use 8 or more characters for your password."
           minLength={8}
           required
@@ -116,14 +116,14 @@ export function SignupForm() {
           error={fieldErrors.password}
         />
 
-        <Button type="submit" isLoading={submitting} className="w-full">
+        <Button type="submit" isLoading={submitting} className="min-h-12 w-full font-semibold">
           {submitting ? "Creating Workspace..." : "Create Wedding Workspace"}
         </Button>
       </form>
 
-      <p className="mt-lg text-center text-sm leading-[22px] text-on-surface-secondary">
+      <p className="mt-5 text-center text-sm leading-[22px] text-on-surface-secondary">
         Already have a workspace?{" "}
-        <Link href="/login" className="font-medium text-primary hover:underline">
+        <Link href="/login" className="font-semibold text-primary underline-offset-4 hover:underline">
           Sign in
         </Link>
       </p>

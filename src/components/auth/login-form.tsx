@@ -61,19 +61,19 @@ export function LoginForm() {
 
   return (
     <div>
-      <div className="mb-xl">
-        <h1 className="font-editorial text-[32px] font-medium leading-[38px] text-on-surface md:text-[38px] md:leading-[44px]">
+      <div className="mb-5 text-center">
+        <h1 className="font-editorial text-[32px] font-medium leading-[38px] text-primary md:text-[38px] md:leading-[44px]">
           Welcome back
         </h1>
         <p className="mt-xs text-sm leading-[22px] text-on-surface-secondary">
-          Sign in to continue coordinating your wedding workspace.
+          Sign in to your wedding workspace.
         </p>
       </div>
 
       <form
         onSubmit={handleSubmit}
         noValidate
-        className="flex flex-col gap-lg rounded-md border border-outline bg-surface-elevated p-lg sm:p-xl"
+        className="flex flex-col gap-5 rounded-md border border-outline bg-surface-elevated p-5 sm:p-lg [&_input]:h-12 [&_input]:text-base sm:[&_input]:text-sm [&_label]:text-sm [&_label]:leading-5"
       >
         {formError ? (
           <div
@@ -96,35 +96,33 @@ export function LoginForm() {
           error={fieldErrors.email}
         />
 
-        <div className="flex flex-col gap-xs">
-          <div className="flex items-center justify-end">
+        <PasswordField
+          label="Password"
+          name="password"
+          autoComplete="current-password"
+          placeholder="Enter your password"
+          required
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+          error={fieldErrors.password}
+          labelAction={
             <Link
               href="/forgot-password"
-              className="text-xs font-medium leading-4 text-primary hover:underline"
+              className="text-[13px] font-semibold leading-5 text-primary underline-offset-4 hover:underline"
             >
               Forgot password?
             </Link>
-          </div>
-          <PasswordField
-            label="Password"
-            name="password"
-            autoComplete="current-password"
-            placeholder="Enter your password"
-            required
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            error={fieldErrors.password}
-          />
-        </div>
+          }
+        />
 
-        <Button type="submit" isLoading={submitting} className="w-full">
+        <Button type="submit" isLoading={submitting} className="min-h-12 w-full font-semibold">
           {submitting ? "Signing In..." : "Sign In to Workspace"}
         </Button>
       </form>
 
-      <p className="mt-lg text-center text-sm leading-[22px] text-on-surface-secondary">
+      <p className="mt-5 text-center text-sm leading-[22px] text-on-surface-secondary">
         New to MyDreamWedding?{" "}
-        <Link href="/signup" className="font-medium text-primary hover:underline">
+        <Link href="/signup" className="font-semibold text-primary underline-offset-4 hover:underline">
           Plan your wedding
         </Link>
       </p>

@@ -35,12 +35,12 @@ Use **Phase 01** through **Phase 41** for day-to-day work. The original PRD stag
   **Verify** — Assert exact status, headers and JSON for malformed, missing and valid inputs.<br>
   **Commit** — `feat(api): standardize validation and response envelopes`
 
-- [ ] **Phase 04 — Request protection**<br>
+- [x] **Phase 04 — Request protection**<br>
   Implement password hashing, random tokens, HMAC, redacted logs, MongoDB rate counters and mutation origin checks.<br>
   **Verify** — Exercise counter races, expiry, forbidden origins and redaction of cookies, paths and signed URLs.<br>
   **Commit** — `feat(server): add request safeguards and token utilities`
 
-- [ ] **Phase 05 — Visual foundation**<br>
+- [x] **Phase 05 — Visual foundation**<br>
   Create Stitch typography, colour and spacing tokens, accessible controls, tables, error and empty states.<br>
   **Verify** — Test labels, focus, disabled controls and Indian currency and date formatting.<br>
   **Commit** — `feat(ui): build shared editorial design components`

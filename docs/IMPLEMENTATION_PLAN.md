@@ -62,7 +62,7 @@ Use **Phase 01** through **Phase 41** for day-to-day work. The original PRD stag
   **Verify** — Compare known and unknown email responses. Test expiry, concurrent reuse and provider failure.<br>
   **Commit** — `feat(auth): deliver single-use password reset links`
 
-- [ ] **Phase 09 — Wedding creation**<br>
+- [x] **Phase 09 — Wedding creation**<br>
   Create wedding and first ADMIN membership transactionally. Build onboarding and enforce unique membership per user.<br>
   **Verify** — Race two creates and simulate a failed membership insert. Require one complete wedding or full rollback.<br>
   **Commit** — `feat(wedding): create wedding and owner membership atomically`

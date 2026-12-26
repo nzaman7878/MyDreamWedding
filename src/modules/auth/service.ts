@@ -3,6 +3,10 @@ import { type Types } from "mongoose";
 import { connectDB } from "@/server/db/mongoose";
 import { conflictError, unauthenticatedError } from "@/server/http/errors";
 import { generateToken, hashPassword, hashToken, verifyPassword } from "@/server/security/crypto";
+import {
+  type UserWeddingMembershipSummary,
+  getWeddingSummaryForUser,
+} from "@/modules/wedding/service";
 import { SESSION_TTL_MS, getSessionTokenFromRequest } from "./cookies";
 import { getSessionModel, getUserModel } from "./models";
 import { type LoginInput, type SignupInput, normalizeEmail } from "./schemas";
@@ -31,10 +35,8 @@ export interface ActiveSessionContext {
   expiresAt: Date;
 }
 
-export interface CurrentUserResponse {
+export interface CurrentUserResponse extends UserWeddingMembershipSummary {
   user: PublicUser;
-  membership: null;
-  wedding: null;
 }
 
 let dummyPasswordHashPromise: Promise<string> | null = null;
@@ -98,13 +100,14 @@ export async function signup(input: SignupInput, now = new Date()): Promise<Auth
   }
 
   const session = await createSession(user._id, now);
+  const summary = await getWeddingSummaryForUser(user._id.toString());
   return {
     user: {
       id: user._id.toString(),
       name: user.name,
       email: user.email,
     },
-    hasWedding: false,
+    hasWedding: summary.wedding !== null,
     session,
   };
 }
@@ -127,13 +130,14 @@ export async function login(input: LoginInput, now = new Date()): Promise<AuthSe
   }
 
   const session = await createSession(user._id, now);
+  const summary = await getWeddingSummaryForUser(user._id.toString());
   return {
     user: {
       id: user._id.toString(),
       name: user.name,
       email: user.email,
     },
-    hasWedding: false,
+    hasWedding: summary.wedding !== null,
     session,
   };
 }
@@ -197,10 +201,10 @@ export async function logoutSession(sessionId: string): Promise<void> {
 }
 
 export async function getCurrentUser(context: ActiveSessionContext): Promise<CurrentUserResponse> {
-  // Wedding membership resolution is attached in Phase 09–10 when weddings and memberships exist.
+  const summary = await getWeddingSummaryForUser(context.user.id);
   return {
     user: context.user,
-    membership: null,
-    wedding: null,
+    membership: summary.membership,
+    wedding: summary.wedding,
   };
 }

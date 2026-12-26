@@ -52,7 +52,7 @@ Use **Phase 01** through **Phase 41** for day-to-day work. The original PRD stag
 
 ### Milestone 1 — Accounts and collaboration
 
-- [ ] **Phase 07 — Accounts and sessions**<br>
+- [x] **Phase 07 — Accounts and sessions**<br>
   Add users and sessions, signup, login, logout and current-user routes with forms and server-side session lookup.<br>
   **Verify** — Test duplicate normalized emails, invalid credentials, cookie flags, expiry and logout replay.<br>
   **Commit** — `feat(auth): implement account and session lifecycle`

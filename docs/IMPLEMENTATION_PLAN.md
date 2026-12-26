@@ -45,7 +45,7 @@ Use **Phase 01** through **Phase 41** for day-to-day work. The original PRD stag
   **Verify** — Test labels, focus, disabled controls and Indian currency and date formatting.<br>
   **Commit** — `feat(ui): build shared editorial design components`
 
-- [ ] **Phase 06 — Landing page**<br>
+- [x] **Phase 06 — Landing page**<br>
   Build responsive marketing content and navigation to sign-up and login. Use the approved Stitch screen.<br>
   **Verify** — Check CTA destinations and keyboard order at mobile and desktop widths.<br>
   **Commit** — `feat(marketing): build the wedding planning landing page`

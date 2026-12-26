@@ -46,6 +46,29 @@ sessionSchema.index({ tokenHash: 1 }, { unique: true });
 sessionSchema.index({ userId: 1 });
 sessionSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
+export interface PasswordResetTokenDocument {
+  _id: Types.ObjectId;
+  userId: Types.ObjectId;
+  tokenHash: string;
+  expiresAt: Date;
+  usedAt: Date | null;
+  createdAt: Date;
+}
+
+const passwordResetTokenSchema = new Schema<PasswordResetTokenDocument>(
+  {
+    userId: { type: Schema.Types.ObjectId, ref: "User", required: true },
+    tokenHash: { type: String, required: true },
+    expiresAt: { type: Date, required: true },
+    usedAt: { type: Date, default: null },
+  },
+  { timestamps: { createdAt: true, updatedAt: false }, collection: "password_reset_tokens" },
+);
+
+passwordResetTokenSchema.index({ tokenHash: 1 }, { unique: true });
+passwordResetTokenSchema.index({ userId: 1 });
+passwordResetTokenSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+
 export function getUserModel(): Model<UserDocument> {
   return (
     (mongoose.models.User as Model<UserDocument> | undefined) ??
@@ -57,5 +80,16 @@ export function getSessionModel(): Model<SessionDocument> {
   return (
     (mongoose.models.Session as Model<SessionDocument> | undefined) ??
     mongoose.model<SessionDocument>("Session", sessionSchema, "sessions")
+  );
+}
+
+export function getPasswordResetTokenModel(): Model<PasswordResetTokenDocument> {
+  return (
+    (mongoose.models.PasswordResetToken as Model<PasswordResetTokenDocument> | undefined) ??
+    mongoose.model<PasswordResetTokenDocument>(
+      "PasswordResetToken",
+      passwordResetTokenSchema,
+      "password_reset_tokens",
+    )
   );
 }

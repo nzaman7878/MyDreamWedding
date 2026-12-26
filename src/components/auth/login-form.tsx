@@ -96,16 +96,26 @@ export function LoginForm() {
           error={fieldErrors.email}
         />
 
-        <PasswordField
-          label="Password"
-          name="password"
-          autoComplete="current-password"
-          placeholder="Enter your password"
-          required
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          error={fieldErrors.password}
-        />
+        <div className="flex flex-col gap-xs">
+          <div className="flex items-center justify-end">
+            <Link
+              href="/forgot-password"
+              className="text-xs font-medium leading-4 text-primary hover:underline"
+            >
+              Forgot password?
+            </Link>
+          </div>
+          <PasswordField
+            label="Password"
+            name="password"
+            autoComplete="current-password"
+            placeholder="Enter your password"
+            required
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            error={fieldErrors.password}
+          />
+        </div>
 
         <Button type="submit" isLoading={submitting} className="w-full">
           {submitting ? "Signing In..." : "Sign In to Workspace"}

@@ -57,7 +57,7 @@ Use **Phase 01** through **Phase 41** for day-to-day work. The original PRD stag
   **Verify** — Test duplicate normalized emails, invalid credentials, cookie flags, expiry and logout replay.<br>
   **Commit** — `feat(auth): implement account and session lifecycle`
 
-- [ ] **Phase 08 — Password recovery**<br>
+- [x] **Phase 08 — Password recovery**<br>
   Add Resend adapter, reset records, forgot and reset pages, hashed single-use links and session revocation.<br>
   **Verify** — Compare known and unknown email responses. Test expiry, concurrent reuse and provider failure.<br>
   **Commit** — `feat(auth): deliver single-use password reset links`

@@ -48,10 +48,33 @@ describe("WorkspaceShell", () => {
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       "/app",
       "/app/settings/wedding",
+      "/app/settings/members",
     ]);
     expect(within(nav).getByRole("link", { name: "Dashboard" }).getAttribute("aria-current")).toBe(
       "page",
     );
+  });
+
+  test("hides admin-only member invitations link from managers", () => {
+    render(
+      <WorkspaceShell
+        weddingTitle="Aarav & Meera"
+        weddingDateLabel="14 February 2027"
+        cityLabel="Udaipur"
+        userName="Rohan Kapoor"
+        userInitials="RK"
+        role="MANAGER"
+      >
+        <h1>Overview content</h1>
+      </WorkspaceShell>,
+    );
+
+    const nav = screen.getByRole("navigation", { name: "Workspace navigation" });
+    const links = within(nav).getAllByRole("link");
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      "/app",
+      "/app/settings/wedding",
+    ]);
   });
 
   test("manages mobile drawer focus entry, Escape close, and focus restoration", () => {

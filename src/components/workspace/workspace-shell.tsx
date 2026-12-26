@@ -15,10 +15,23 @@ export interface WorkspaceShellProps {
   children: ReactNode;
 }
 
-const NAV_ITEMS = [
+interface NavItem {
+  href: string;
+  label: string;
+  section: "Workspace" | "Settings";
+  adminOnly?: boolean;
+}
+
+const NAV_ITEMS: readonly NavItem[] = [
   { href: "/app", label: "Dashboard", section: "Workspace" },
   { href: "/app/settings/wedding", label: "Wedding Details", section: "Settings" },
-] as const;
+  {
+    href: "/app/settings/members",
+    label: "Member Invitations",
+    section: "Settings",
+    adminOnly: true,
+  },
+];
 
 function NavIcon({ href }: { href: string }) {
   if (href === "/app") {
@@ -72,8 +85,9 @@ export function WorkspaceShell({
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const wasOpenRef = useRef(false);
 
+  const visibleNavItems = NAV_ITEMS.filter((item) => !item.adminOnly || role === "ADMIN");
   const activeLabel =
-    NAV_ITEMS.find((item) => item.href === pathname)?.label ?? "Workspace";
+    visibleNavItems.find((item) => item.href === pathname)?.label ?? "Workspace";
 
   useEffect(() => {
     if (drawerOpen) {
@@ -111,7 +125,7 @@ export function WorkspaceShell({
         <p className="px-md text-[11px] font-semibold uppercase leading-4 tracking-[0.08em] text-on-surface-secondary">
           Workspace
         </p>
-        {NAV_ITEMS.filter((item) => item.section === "Workspace").map((item) => {
+        {visibleNavItems.filter((item) => item.section === "Workspace").map((item) => {
           const active = pathname === item.href;
           return (
             <Link
@@ -137,7 +151,7 @@ export function WorkspaceShell({
         <p className="px-md text-[11px] font-semibold uppercase leading-4 tracking-[0.08em] text-on-surface-secondary">
           Settings
         </p>
-        {NAV_ITEMS.filter((item) => item.section === "Settings").map((item) => {
+        {visibleNavItems.filter((item) => item.section === "Settings").map((item) => {
           const active = pathname === item.href;
           return (
             <Link

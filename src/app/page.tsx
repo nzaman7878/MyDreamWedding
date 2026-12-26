@@ -108,7 +108,7 @@ export default function Home() {
                   Explore the Experience
                 </a>
               </div>
-              <p className="max-w-md border-t border-outline pt-sm text-[13px] leading-5 text-on-surface-secondary">
+              <p className="max-w-(--container-md) border-t border-outline pt-sm text-[13px] leading-5 text-on-surface-secondary">
                 Designed for multi-day Indian celebrations—from Roka and Mehendi to the Phere and
                 Reception.
               </p>
@@ -178,7 +178,7 @@ export default function Home() {
                   Clarity across every ceremony and detail
                 </h2>
               </div>
-              <p className="max-w-md text-sm leading-[22px] text-on-surface-secondary">
+              <p className="max-w-(--container-md) text-sm leading-[22px] text-on-surface-secondary">
                 A unified command centre for Aarav &amp; Meera&apos;s three-day celebration in
                 Udaipur.
               </p>
@@ -365,7 +365,7 @@ export default function Home() {
         {/* Three-Step Onboarding Overview */}
         <section id="how-it-works" className="border-t border-outline py-3xl md:py-4xl">
           <div className="mx-auto max-w-7xl px-base md:px-xl">
-            <div className="mb-xl max-w-2xl">
+            <div className="mb-xl max-w-(--container-2xl)">
               <p className="mb-xs text-xs font-medium uppercase leading-4 tracking-[0.14em] text-on-surface-secondary">
                 Getting Started
               </p>
@@ -403,11 +403,11 @@ export default function Home() {
 
         {/* Final Call to Action */}
         <section className="border-t border-outline bg-surface-muted py-3xl md:py-4xl">
-          <div className="mx-auto flex max-w-3xl flex-col items-center gap-lg px-base text-center md:px-xl">
+          <div className="mx-auto flex max-w-(--container-3xl) flex-col items-center gap-lg px-base text-center md:px-xl">
             <h2 className="font-editorial text-[28px] font-medium leading-[34px] text-on-surface text-balance md:text-[38px] md:leading-[44px]">
               Begin planning with calm and clarity.
             </h2>
-            <p className="max-w-xl text-base leading-[26px] text-on-surface-secondary text-pretty">
+            <p className="max-w-(--container-xl) text-base leading-[26px] text-on-surface-secondary text-pretty">
               Set up your wedding workspace for free and invite your family to collaborate together.
             </p>
             <Link

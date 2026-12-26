@@ -53,7 +53,7 @@ export function AuthShell({
           </Link>
         </header>
 
-        <div className="mx-auto my-2xl w-full max-w-md">{children}</div>
+        <div className="mx-auto my-2xl w-full max-w-(--container-md)">{children}</div>
 
         <footer className="text-center lg:text-left">
           <p className="text-[13px] leading-5 text-on-surface-secondary">
@@ -75,7 +75,7 @@ export function AuthShell({
           <p className="font-editorial text-[38px] font-medium leading-[44px] tracking-[-0.01em] text-on-primary text-balance">
             {panelTitle}
           </p>
-          <p className="max-w-md text-sm leading-[22px] text-on-primary/90">
+          <p className="max-w-(--container-md) text-sm leading-[22px] text-on-primary/90">
             {panelDescription}
           </p>
         </div>

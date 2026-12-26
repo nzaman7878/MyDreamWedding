@@ -77,7 +77,7 @@ Use **Phase 01** through **Phase 41** for day-to-day work. The original PRD stag
   **Verify** — Verify redirects, wedding identity, empty states and mobile focus restoration.<br>
   **Commit** — `feat(dashboard): add protected workspace navigation and overview`
 
-- [ ] **Phase 12 — Member invitations**<br>
+- [x] **Phase 12 — Member invitations**<br>
   Add Admin invitation creation, pending list, cancellation, transactional delivery and minimal public preview.<br>
   **Verify** — Deny Manager writes. Test duplicates, cancellation, expiry and token redaction.<br>
   **Commit** — `feat(members): invite family organisers by email`

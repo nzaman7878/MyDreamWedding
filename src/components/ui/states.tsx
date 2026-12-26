@@ -26,7 +26,7 @@ export function EmptyState({ title, description, icon, action, className }: Empt
         </div>
       ) : null}
       <h2 className="text-base font-semibold leading-6 text-on-surface">{title}</h2>
-      <p className="mt-xs max-w-md text-sm leading-[22px] text-on-surface-secondary">
+      <p className="mt-xs max-w-(--container-md) text-sm leading-[22px] text-on-surface-secondary">
         {description}
       </p>
       {action ? <div className="mt-lg">{action}</div> : null}
@@ -56,7 +56,7 @@ export function ErrorState({
       )}
     >
       <h2 className="text-base font-semibold leading-6 text-on-error-subtle">{title}</h2>
-      <p className="mt-xs max-w-md text-sm leading-[22px] text-on-error-subtle/90">{message}</p>
+      <p className="mt-xs max-w-(--container-md) text-sm leading-[22px] text-on-error-subtle/90">{message}</p>
       {action ? <div className="mt-lg">{action}</div> : null}
     </section>
   );

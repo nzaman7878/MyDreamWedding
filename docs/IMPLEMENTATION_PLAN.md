@@ -111,7 +111,7 @@ Use **Phase 01** through **Phase 41** for day-to-day work. The original PRD stag
 
 ### Milestone 3 — Guests and communication
 
-- [ ] **Phase 18 — Guest directory**<br>
+- [x] **Phase 18 — Guest directory**<br>
   Add guest CRUD, capacity, event checkboxes, search and pagination. Wire event archive warnings and stable guest tokens.<br>
   **Verify** — Test invalid event references, deleted guests, archive warnings and token exclusion from CRUD.<br>
   **Commit** — `feat(guests): manage guests and event invitations`

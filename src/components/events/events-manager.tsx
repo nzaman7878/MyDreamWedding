@@ -507,8 +507,21 @@ export function EventsManager({
                   <CardFooter>
                     {confirmArchiveId === item.id ? (
                       <div className="flex flex-wrap items-center gap-sm">
-                        <span className="text-[13px] text-on-surface-secondary">
-                          Archive this event? It stays linked to existing records.
+                        <span
+                          role={item.invitedGuestCount && item.invitedGuestCount > 0 ? "alert" : undefined}
+                          className={`text-[13px] ${
+                            item.invitedGuestCount && item.invitedGuestCount > 0
+                              ? "font-medium text-on-warning-subtle"
+                              : "text-on-surface-secondary"
+                          }`}
+                        >
+                          {item.invitedGuestCount && item.invitedGuestCount > 0
+                            ? `${item.invitedGuestCount} ${
+                                item.invitedGuestCount === 1
+                                  ? "guest invitation is"
+                                  : "guest invitations are"
+                              } linked to this event. Archiving hides it from future invitations.`
+                            : "Archive this event? It stays linked to existing records."}
                         </span>
                         <Button
                           variant="ghost"

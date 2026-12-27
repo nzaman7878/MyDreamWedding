@@ -1,0 +1,631 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import {
+  Badge,
+  Button,
+  EmptyState,
+  InputField,
+  SelectField,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+  TextAreaField,
+} from "@/components/ui";
+import type { PagePagination } from "@/server/http/response";
+import type { RsvpStatus } from "@/modules/guests/models";
+import type { GuestSummary } from "@/modules/guests/service";
+
+export interface GuestEventOption {
+  id: string;
+  name: string;
+}
+
+const RSVP_OPTIONS: ReadonlyArray<{ value: RsvpStatus; label: string }> = [
+  { value: "PENDING", label: "Pending" },
+  { value: "ATTENDING", label: "Attending" },
+  { value: "NOT_ATTENDING", label: "Not Attending" },
+];
+
+const RSVP_BADGE: Record<RsvpStatus, { label: string; variant: "warning" | "success" | "error" }> = {
+  PENDING: { label: "Pending", variant: "warning" },
+  ATTENDING: { label: "Attending", variant: "success" },
+  NOT_ATTENDING: { label: "Not Attending", variant: "error" },
+};
+
+interface ErrorPayload {
+  error?: {
+    message?: string;
+    details?: Record<string, string>;
+  };
+}
+
+interface FilterState {
+  search: string;
+  rsvpStatus: RsvpStatus | "";
+  eventId: string;
+}
+
+const EMPTY_FILTERS: FilterState = {
+  search: "",
+  rsvpStatus: "",
+  eventId: "",
+};
+
+interface GuestFormState {
+  name: string;
+  email: string;
+  phone: string;
+  maxGuests: string;
+  invitedEventIds: string[];
+  notes: string;
+}
+
+const EMPTY_FORM: GuestFormState = {
+  name: "",
+  email: "",
+  phone: "",
+  maxGuests: "1",
+  invitedEventIds: [],
+  notes: "",
+};
+
+function buildGuestsQueryString(filters: FilterState, page: number, limit: number) {
+  const params = new URLSearchParams();
+  params.set("page", String(page));
+  params.set("limit", String(limit));
+  if (filters.search.trim()) params.set("search", filters.search.trim());
+  if (filters.rsvpStatus) params.set("rsvpStatus", filters.rsvpStatus);
+  if (filters.eventId) params.set("eventId", filters.eventId);
+  return params.toString();
+}
+
+export interface GuestsManagerProps {
+  initialGuests: GuestSummary[];
+  initialPagination: PagePagination;
+  activeEvents: GuestEventOption[];
+}
+
+export function GuestsManager({
+  initialGuests,
+  initialPagination,
+  activeEvents,
+}: GuestsManagerProps) {
+  const [guests, setGuests] = useState<GuestSummary[]>(initialGuests);
+  const [pagination, setPagination] = useState<PagePagination>(initialPagination);
+  const [filters, setFilters] = useState<FilterState>(EMPTY_FILTERS);
+  const [searchDraft, setSearchDraft] = useState("");
+  const [loadingList, setLoadingList] = useState(false);
+
+  const [formOpen, setFormOpen] = useState(false);
+  const [editingGuest, setEditingGuest] = useState<GuestSummary | null>(null);
+  const [form, setForm] = useState<GuestFormState>(EMPTY_FORM);
+  const [submitting, setSubmitting] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  async function fetchGuests(nextFilters = filters, nextPage = 1) {
+    setLoadingList(true);
+    setFormError(null);
+    try {
+      const qs = buildGuestsQueryString(nextFilters, nextPage, pagination.limit);
+      const response = await fetch(`/api/guests?${qs}`);
+      if (!response.ok) {
+        const payload = (await response.json().catch(() => null)) as ErrorPayload | null;
+        setFormError(payload?.error?.message ?? "Unable to load guests.");
+        return;
+      }
+      const payload = (await response.json()) as {
+        data: GuestSummary[];
+        pagination: PagePagination;
+      };
+      setGuests(payload.data);
+      setPagination(payload.pagination);
+      setFilters(nextFilters);
+    } catch {
+      setFormError("Unable to reach the server. Please try again.");
+    } finally {
+      setLoadingList(false);
+    }
+  }
+
+  function hasActiveFilters(): boolean {
+    return Boolean(filters.search.trim() || filters.rsvpStatus || filters.eventId);
+  }
+
+  function openCreate() {
+    setEditingGuest(null);
+    setForm(EMPTY_FORM);
+    setFieldErrors({});
+    setFormError(null);
+    setStatusMessage(null);
+    setFormOpen(true);
+  }
+
+  function openEdit(guest: GuestSummary) {
+    setEditingGuest(guest);
+    setFieldErrors({});
+    setFormError(null);
+    setStatusMessage(null);
+    setForm({
+      name: guest.name,
+      email: guest.email ?? "",
+      phone: guest.phone ?? "",
+      maxGuests: String(guest.maxGuests),
+      invitedEventIds: [...guest.invitedEventIds],
+      notes: guest.notes ?? "",
+    });
+    setFormOpen(true);
+  }
+
+  function toggleEventSelection(eventId: string) {
+    setForm((prev) => {
+      const exists = prev.invitedEventIds.includes(eventId);
+      return {
+        ...prev,
+        invitedEventIds: exists
+          ? prev.invitedEventIds.filter((id) => id !== eventId)
+          : [...prev.invitedEventIds, eventId],
+      };
+    });
+  }
+
+  const archivedOptionsForEdit = editingGuest
+    ? editingGuest.invitedEvents.filter(
+        (event) =>
+          event.archivedAt !== null && !activeEvents.some((active) => active.id === event.id),
+      )
+    : [];
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setFormError(null);
+    setFieldErrors({});
+    setStatusMessage(null);
+
+    if (!form.name.trim()) {
+      setFieldErrors({ name: "Guest name is required" });
+      return;
+    }
+
+    const maxGuestsNum = Number(form.maxGuests);
+    if (!Number.isInteger(maxGuestsNum) || maxGuestsNum < 1 || maxGuestsNum > 10000) {
+      setFieldErrors({ maxGuests: "Enter a whole number between 1 and 10,000" });
+      return;
+    }
+
+    const body = {
+      name: form.name.trim(),
+      email: form.email,
+      phone: form.phone,
+      maxGuests: maxGuestsNum,
+      invitedEventIds: form.invitedEventIds,
+      notes: form.notes,
+      ...(editingGuest ? { expectedVersion: editingGuest.version } : {}),
+    };
+
+    setSubmitting(true);
+    try {
+      const response = await fetch(editingGuest ? `/api/guests/${editingGuest.id}` : "/api/guests", {
+        method: editingGuest ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+
+      if (!response.ok) {
+        const payload = (await response.json().catch(() => null)) as ErrorPayload | null;
+        if (payload?.error?.details) {
+          setFieldErrors(payload.error.details);
+        }
+        setFormError(payload?.error?.message ?? "Unable to save guest.");
+        return;
+      }
+
+      const payload = (await response.json()) as { data: GuestSummary };
+      setFormOpen(false);
+      setEditingGuest(null);
+      setStatusMessage(
+        editingGuest ? `Updated "${payload.data.name}".` : `Added "${payload.data.name}".`,
+      );
+      await fetchGuests(filters, editingGuest ? pagination.page : 1);
+    } catch {
+      setFormError("Unable to reach the server. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleDelete(guest: GuestSummary) {
+    setBusyId(guest.id);
+    setFormError(null);
+    setStatusMessage(null);
+    try {
+      const response = await fetch(`/api/guests/${guest.id}`, { method: "DELETE" });
+      if (!response.ok) {
+        const payload = (await response.json().catch(() => null)) as ErrorPayload | null;
+        setFormError(payload?.error?.message ?? "Unable to delete guest.");
+        return;
+      }
+      setConfirmDeleteId(null);
+      setGuests((prev) => prev.filter((item) => item.id !== guest.id));
+      setPagination((prev) => ({ ...prev, total: Math.max(0, prev.total - 1) }));
+      setStatusMessage(`Deleted "${guest.name}".`);
+    } catch {
+      setFormError("Unable to reach the server. Please try again.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  function handleSearchSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void fetchGuests({ ...filters, search: searchDraft }, 1);
+  }
+
+  return (
+    <div className="flex flex-col gap-xl">
+      <div className="flex flex-wrap items-start justify-between gap-base border-b border-outline pb-lg">
+        <div>
+          <p className="mb-xs text-xs font-medium uppercase leading-4 tracking-[0.14em] text-on-surface-secondary">
+            Guests
+          </p>
+          <h1 className="font-editorial text-[32px] font-medium leading-[38px] text-on-surface md:text-[38px] md:leading-[44px]">
+            Guest List
+          </h1>
+          <p className="mt-xs text-sm leading-[22px] text-on-surface-secondary">
+            Maintain invited households, party sizes, and ceremony-level invitations.
+          </p>
+        </div>
+
+        <Button onClick={openCreate}>Add Guest</Button>
+      </div>
+
+      {/* Search & filters */}
+      <div className="grid grid-cols-1 gap-base rounded-md border border-outline bg-surface-elevated p-base md:grid-cols-12 md:items-end">
+        <form onSubmit={handleSearchSubmit} className="flex gap-sm md:col-span-6">
+          <InputField
+            label="Search guests"
+            type="search"
+            placeholder="Name, email, or phone"
+            wrapperClassName="flex-1"
+            value={searchDraft}
+            onChange={(event) => setSearchDraft(event.target.value)}
+          />
+          <Button type="submit" variant="outline" isLoading={loadingList} className="self-end">
+            Search
+          </Button>
+        </form>
+
+        <SelectField
+          label="RSVP status"
+          placeholder="All statuses"
+          options={RSVP_OPTIONS}
+          wrapperClassName="md:col-span-3"
+          value={filters.rsvpStatus}
+          onChange={(event) =>
+            void fetchGuests({ ...filters, rsvpStatus: event.target.value as RsvpStatus | "" }, 1)
+          }
+        />
+
+        <SelectField
+          label="Invited event"
+          placeholder="All events"
+          options={activeEvents.map((event) => ({ value: event.id, label: event.name }))}
+          wrapperClassName="md:col-span-3"
+          value={filters.eventId}
+          onChange={(event) => void fetchGuests({ ...filters, eventId: event.target.value }, 1)}
+        />
+      </div>
+
+      {hasActiveFilters() ? (
+        <div className="flex justify-end">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setSearchDraft("");
+              void fetchGuests(EMPTY_FILTERS, 1);
+            }}
+          >
+            Clear Filters
+          </Button>
+        </div>
+      ) : null}
+
+      {formError ? (
+        <div
+          role="alert"
+          className="rounded-sm border border-error/30 bg-error-subtle px-md py-sm text-sm leading-[22px] text-on-error-subtle"
+        >
+          {formError}
+        </div>
+      ) : null}
+
+      {statusMessage ? (
+        <div
+          role="status"
+          className="rounded-sm border border-success/30 bg-success-subtle px-md py-sm text-sm leading-[22px] text-on-success-subtle"
+        >
+          {statusMessage}
+        </div>
+      ) : null}
+
+      {formOpen ? (
+        <form
+          onSubmit={handleSubmit}
+          noValidate
+          className="flex flex-col gap-lg rounded-md border border-outline bg-surface-elevated p-lg sm:p-xl"
+        >
+          <div className="flex items-center justify-between gap-base">
+            <h2 className="text-base font-semibold leading-6 text-on-surface">
+              {editingGuest ? `Edit ${editingGuest.name}` : "Add Guest Household"}
+            </h2>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setFormOpen(false);
+                setEditingGuest(null);
+                setFieldErrors({});
+              }}
+            >
+              Cancel
+            </Button>
+          </div>
+
+          <div className="grid grid-cols-1 gap-base sm:grid-cols-2">
+            <InputField
+              label="Guest / household name"
+              name="name"
+              placeholder="Vikram Patel"
+              required
+              value={form.name}
+              onChange={(event) => setForm((prev) => ({ ...prev, name: event.target.value }))}
+              error={fieldErrors.name}
+            />
+            <InputField
+              label="Maximum guests allowed"
+              name="maxGuests"
+              type="number"
+              min={1}
+              max={10000}
+              required
+              hint="Total party size including the named guest."
+              value={form.maxGuests}
+              onChange={(event) => setForm((prev) => ({ ...prev, maxGuests: event.target.value }))}
+              error={fieldErrors.maxGuests}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-base sm:grid-cols-2">
+            <InputField
+              label="Email address (optional)"
+              name="email"
+              type="email"
+              placeholder="vikram@example.com"
+              value={form.email}
+              onChange={(event) => setForm((prev) => ({ ...prev, email: event.target.value }))}
+              error={fieldErrors.email}
+            />
+            <InputField
+              label="Phone number (optional)"
+              name="phone"
+              type="tel"
+              placeholder="+91 98765 43210"
+              value={form.phone}
+              onChange={(event) => setForm((prev) => ({ ...prev, phone: event.target.value }))}
+              error={fieldErrors.phone}
+            />
+          </div>
+
+          <fieldset className="flex flex-col gap-sm">
+            <legend className="text-xs font-medium leading-4 tracking-[0.015em] text-on-surface">
+              Invited events
+            </legend>
+            {activeEvents.length === 0 && archivedOptionsForEdit.length === 0 ? (
+              <p className="text-[13px] text-on-surface-secondary">
+                No active events yet. You can add this guest now and assign ceremonies later.
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 gap-sm sm:grid-cols-2 lg:grid-cols-3">
+                {activeEvents.map((ev) => (
+                  <label
+                    key={ev.id}
+                    className="flex min-h-[44px] cursor-pointer items-center gap-sm rounded-sm border border-outline px-md py-xs text-sm text-on-surface hover:border-primary"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={form.invitedEventIds.includes(ev.id)}
+                      onChange={() => toggleEventSelection(ev.id)}
+                      className="h-4 w-4 rounded-sm border-outline-strong text-primary focus:ring-primary"
+                    />
+                    <span>{ev.name}</span>
+                  </label>
+                ))}
+                {archivedOptionsForEdit.map((ev) => (
+                  <label
+                    key={ev.id}
+                    className="flex min-h-[44px] cursor-pointer items-center gap-sm rounded-sm border border-outline bg-surface px-md py-xs text-sm text-on-surface-secondary"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={form.invitedEventIds.includes(ev.id)}
+                      onChange={() => toggleEventSelection(ev.id)}
+                      className="h-4 w-4 rounded-sm border-outline-strong text-primary focus:ring-primary"
+                    />
+                    <span>{ev.name} (archived)</span>
+                  </label>
+                ))}
+              </div>
+            )}
+            {fieldErrors.invitedEventIds ? (
+              <p role="alert" className="text-[13px] text-error">
+                {fieldErrors.invitedEventIds}
+              </p>
+            ) : null}
+          </fieldset>
+
+          <TextAreaField
+            label="Notes (optional)"
+            name="notes"
+            rows={2}
+            placeholder="Family friend, arrival notes, etc."
+            value={form.notes}
+            onChange={(event) => setForm((prev) => ({ ...prev, notes: event.target.value }))}
+            error={fieldErrors.notes}
+          />
+
+          <div className="flex justify-end border-t border-outline pt-base">
+            <Button type="submit" isLoading={submitting}>
+              {submitting ? "Saving Guest..." : editingGuest ? "Save Guest Changes" : "Save Guest"}
+            </Button>
+          </div>
+        </form>
+      ) : null}
+
+      {guests.length === 0 ? (
+        <EmptyState
+          title={hasActiveFilters() ? "No matching guests" : "No guests added yet"}
+          description={
+            hasActiveFilters()
+              ? "Try a different search query or clear filters to view the full guest list."
+              : "Add your first family household to assign ceremony invitations and track RSVPs."
+          }
+          action={
+            hasActiveFilters() ? (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setSearchDraft("");
+                  void fetchGuests(EMPTY_FILTERS, 1);
+                }}
+              >
+                Clear Filters
+              </Button>
+            ) : (
+              <Button onClick={openCreate}>Add First Guest</Button>
+            )
+          }
+        />
+      ) : (
+        <>
+          <Table>
+            <TableHead>
+              <TableRow>
+                <TableHeaderCell>Guest</TableHeaderCell>
+                <TableHeaderCell>Contact</TableHeaderCell>
+                <TableHeaderCell align="right">Max Guests</TableHeaderCell>
+                <TableHeaderCell>Events</TableHeaderCell>
+                <TableHeaderCell>RSVP</TableHeaderCell>
+                <TableHeaderCell align="right">Actions</TableHeaderCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {guests.map((guest) => {
+                const badge = RSVP_BADGE[guest.rsvpStatus];
+                return (
+                  <TableRow key={guest.id}>
+                    <TableCell className="font-medium">{guest.name}</TableCell>
+                    <TableCell className="text-on-surface-secondary">
+                      <p>{guest.email ?? "—"}</p>
+                      {guest.phone ? (
+                        <p className="text-[12px] tabular-nums">{guest.phone}</p>
+                      ) : null}
+                    </TableCell>
+                    <TableCell align="right" numeric>
+                      {guest.maxGuests}
+                    </TableCell>
+                    <TableCell className="text-on-surface-secondary">
+                      {guest.invitedEvents.length > 0
+                        ? guest.invitedEvents
+                            .map((ev) => (ev.archivedAt ? `${ev.name} (archived)` : ev.name))
+                            .join(", ")
+                        : "None selected"}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={badge.variant} dot>
+                        {badge.label}
+                        {guest.rsvpStatus === "ATTENDING" && guest.attendingCount !== null
+                          ? ` (${guest.attendingCount})`
+                          : ""}
+                      </Badge>
+                    </TableCell>
+                    <TableCell align="right">
+                      {confirmDeleteId === guest.id ? (
+                        <div className="flex flex-wrap justify-end gap-xs">
+                          <span className="self-center text-[12px] text-on-surface-secondary">
+                            Invalidates invite link.
+                          </span>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setConfirmDeleteId(null)}
+                          >
+                            Cancel
+                          </Button>
+                          <Button
+                            variant="destructive"
+                            size="sm"
+                            isLoading={busyId === guest.id}
+                            onClick={() => void handleDelete(guest)}
+                          >
+                            Confirm Delete
+                          </Button>
+                        </div>
+                      ) : (
+                        <div className="flex justify-end gap-xs">
+                          <Button variant="outline" size="sm" onClick={() => openEdit(guest)}>
+                            Edit
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setConfirmDeleteId(guest.id)}
+                          >
+                            Delete
+                          </Button>
+                        </div>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+
+          {pagination.totalPages > 1 ? (
+            <div className="flex flex-wrap items-center justify-between gap-base">
+              <p className="text-[13px] tabular-nums text-on-surface-secondary">
+                Page {pagination.page} of {pagination.totalPages} · {pagination.total} guests
+              </p>
+              <div className="flex gap-sm">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={pagination.page <= 1 || loadingList}
+                  onClick={() => void fetchGuests(filters, pagination.page - 1)}
+                >
+                  Previous
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={pagination.page >= pagination.totalPages || loadingList}
+                  onClick={() => void fetchGuests(filters, pagination.page + 1)}
+                >
+                  Next
+                </Button>
+              </div>
+            </div>
+          ) : null}
+        </>
+      )}
+    </div>
+  );
+}

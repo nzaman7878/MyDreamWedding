@@ -114,4 +114,35 @@ describe("EventsManager", () => {
     });
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
+
+  test("shows an alert warning with exact linked guest count when archiving an invited event", () => {
+    render(
+      <EventsManager
+        initialEvents={[
+          {
+            id: "ev-1",
+            name: "Mehendi",
+            type: "MEHENDI",
+            startsAt: "2027-02-12T08:30:00.000Z",
+            endsAt: null,
+            venueName: null,
+            address: null,
+            description: null,
+            dressCode: null,
+            archivedAt: null,
+            updatedAt: "2026-12-26T10:00:00.000Z",
+            invitedGuestCount: 3,
+          },
+        ]}
+        defaultWeddingDate="2027-02-14"
+        timeZone="Asia/Kolkata"
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Archive" }));
+    const warning = screen.getByRole("alert");
+    expect(warning.textContent).toContain(
+      "3 guest invitations are linked to this event. Archiving hides it from future invitations.",
+    );
+  });
 });

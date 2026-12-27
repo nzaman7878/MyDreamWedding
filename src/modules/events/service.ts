@@ -1,5 +1,6 @@
 import "server-only";
 import { Types } from "mongoose";
+import { getInvitedGuestCountsByEvent } from "@/modules/guests/service";
 import { connectDB } from "@/server/db/mongoose";
 import { conflictError, notFoundError, validationError } from "@/server/http/errors";
 import { type EventDocument, type EventType, getEventModel } from "./models";
@@ -15,11 +16,12 @@ export interface EventSummary {
   address: string | null;
   description: string | null;
   dressCode: string | null;
+  invitedGuestCount?: number;
   archivedAt: string | null;
   updatedAt: string;
 }
 
-function toEventSummary(doc: EventDocument): EventSummary {
+function toEventSummary(doc: EventDocument, invitedGuestCount?: number): EventSummary {
   return {
     id: doc._id.toString(),
     name: doc.name,
@@ -30,6 +32,7 @@ function toEventSummary(doc: EventDocument): EventSummary {
     address: doc.address,
     description: doc.description,
     dressCode: doc.dressCode,
+    ...(invitedGuestCount !== undefined ? { invitedGuestCount } : {}),
     archivedAt: doc.archivedAt ? doc.archivedAt.toISOString() : null,
     updatedAt: doc.updatedAt.toISOString(),
   };
@@ -55,8 +58,11 @@ export async function listEvents(
     filter.startsAt = startsAtFilter;
   }
 
-  const events = await Event.find(filter).sort({ startsAt: 1, _id: 1 }).lean();
-  return events.map(toEventSummary);
+  const [events, invitedCounts] = await Promise.all([
+    Event.find(filter).sort({ startsAt: 1, _id: 1 }).lean(),
+    getInvitedGuestCountsByEvent(weddingId),
+  ]);
+  return events.map((event) => toEventSummary(event, invitedCounts.get(event._id.toString()) ?? 0));
 }
 
 export async function createEvent(

@@ -126,7 +126,7 @@ Use **Phase 01** through **Phase 41** for day-to-day work. The original PRD stag
   **Verify** — Race edits, lower capacity mid-request and verify conflict recovery, counts and rate-check order.<br>
   **Commit** — `feat(rsvp): collect attendance and summarize responses`
 
-- [ ] **Phase 21 — Email queue**<br>
+- [x] **Phase 21 — Email queue**<br>
   Add indexed email jobs, idempotent single and bulk enqueue operations, invitation and reminder eligibility and templates.<br>
   **Verify** — Test repeat requests, missing addresses, foreign IDs and reminder exclusions using fixtures.<br>
   **Commit** — `feat(email): queue invitation and reminder batches`

@@ -1,6 +1,7 @@
 import "server-only";
 import { Types } from "mongoose";
 import { normalizeEmail } from "@/modules/auth/schemas";
+import { cancelPendingEmailJobsForGuest } from "@/modules/email-jobs/service";
 import { getEventModel } from "@/modules/events/models";
 import { connectDB } from "@/server/db/mongoose";
 import { conflictError, notFoundError, validationError } from "@/server/http/errors";
@@ -295,7 +296,7 @@ export async function deleteGuest(weddingId: string, guestId: string): Promise<v
   if (!deleted) {
     throw notFoundError("Guest was not found.");
   }
-  // Pending guest EmailJobs cancellation will be wired inside Milestone 3 (Phase 21).
+  await cancelPendingEmailJobsForGuest(weddingId, guestId);
 }
 
 export async function getInvitedGuestCountsByEvent(

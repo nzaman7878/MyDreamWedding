@@ -132,3 +132,191 @@ export function buildMemberInvitationEmail({
 
   return { subject, html, text };
 }
+
+export interface GuestEmailEventItem {
+  name: string;
+  dateTimeLabel: string;
+  venueLabel: string | null;
+}
+
+export interface GuestInvitationEmailParams {
+  guestName: string;
+  coupleTitle: string;
+  weddingDateLabel: string;
+  locationLabel: string | null;
+  maxGuests: number;
+  invitationUrl: string;
+  events: GuestEmailEventItem[];
+}
+
+export function buildGuestInvitationEmail({
+  guestName,
+  coupleTitle,
+  weddingDateLabel,
+  locationLabel,
+  maxGuests,
+  invitationUrl,
+  events,
+}: GuestInvitationEmailParams) {
+  const safeGuestName = escapeHtml(guestName);
+  const safeCoupleTitle = escapeHtml(coupleTitle);
+  const safeWeddingDate = escapeHtml(weddingDateLabel);
+  const safeLocation = locationLabel ? escapeHtml(locationLabel) : null;
+  const safeUrl = escapeHtml(invitationUrl);
+  const capacityLabel =
+    maxGuests === 1 ? "Reserved for 1 guest" : `Reserved for up to ${maxGuests} guests`;
+
+  const subject = `You're invited to the wedding of ${coupleTitle}`;
+  const eventTextLines =
+    events.length > 0
+      ? [
+          "",
+          "Your invited celebrations:",
+          ...events.map((ev) =>
+            ev.venueLabel
+              ? `- ${ev.name}: ${ev.dateTimeLabel} (${ev.venueLabel})`
+              : `- ${ev.name}: ${ev.dateTimeLabel}`,
+          ),
+        ]
+      : [];
+
+  const text = [
+    `Namaste ${guestName},`,
+    "",
+    `You are warmly invited to the wedding celebrations of ${coupleTitle} on ${weddingDateLabel}${
+      locationLabel ? ` in ${locationLabel}` : ""
+    }.`,
+    capacityLabel,
+    ...eventTextLines,
+    "",
+    "View your private invitation and confirm your RSVP:",
+    invitationUrl,
+    "",
+    "This link is private to your household and requires no login.",
+  ].join("\n");
+
+  const eventsHtml =
+    events.length > 0
+      ? `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:20px 0;border:1px solid #E3E2DA;border-radius:8px;background-color:#F8F7F2;">
+          <tr>
+            <td style="padding:16px 20px;">
+              <p style="margin:0 0 10px;font-size:12px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:#5C615A;">Your Celebrations</p>
+              ${events
+                .map(
+                  (ev) => `<p style="margin:0 0 10px;font-size:14px;line-height:20px;color:#252824;">
+                    <strong>${escapeHtml(ev.name)}</strong><br />
+                    <span style="color:#243D32;">${escapeHtml(ev.dateTimeLabel)}</span>${
+                      ev.venueLabel
+                        ? `<br /><span style="color:#5C615A;">${escapeHtml(ev.venueLabel)}</span>`
+                        : ""
+                    }
+                  </p>`,
+                )
+                .join("")}
+            </td>
+          </tr>
+        </table>`
+      : "";
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
+  <body style="margin:0;padding:32px 16px;background-color:#F8F7F2;color:#252824;font-family:Manrope,Arial,sans-serif;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto;background-color:#FFFFFF;border:1px solid #E3E2DA;border-radius:12px;">
+      <tr>
+        <td style="padding:32px;">
+          <p style="margin:0 0 6px;font-size:11px;font-weight:600;letter-spacing:0.18em;text-transform:uppercase;color:#B39A68;">You Are Invited</p>
+          <p style="margin:0;font-family:'Cormorant Garamond',Georgia,serif;font-size:32px;font-weight:500;line-height:38px;color:#243D32;">${safeCoupleTitle}</p>
+          <p style="margin:6px 0 0;font-size:14px;color:#5C615A;">${safeWeddingDate}${
+            safeLocation ? ` &middot; ${safeLocation}` : ""
+          }</p>
+          <hr style="border:none;border-top:1px solid #E3E2DA;margin:20px 0;" />
+          <p style="margin:0 0 12px;font-size:15px;line-height:24px;color:#252824;">
+            Namaste <strong>${safeGuestName}</strong>,
+          </p>
+          <p style="margin:0 0 8px;font-size:14px;line-height:22px;color:#5C615A;">
+            We would be honoured to have you celebrate with us. ${escapeHtml(capacityLabel)}.
+          </p>
+          ${eventsHtml}
+          <p style="margin:24px 0;">
+            <a href="${safeUrl}" style="display:inline-block;padding:12px 24px;background-color:#243D32;color:#FFFFFF;text-decoration:none;border-radius:6px;font-size:14px;font-weight:500;">
+              View Invitation &amp; RSVP
+            </a>
+          </p>
+          <p style="margin:0;font-size:12px;line-height:18px;color:#5C615A;">
+            This private link is unique to your household and requires no login.
+          </p>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`;
+
+  return { subject, html, text };
+}
+
+export interface RsvpReminderEmailParams {
+  guestName: string;
+  coupleTitle: string;
+  weddingDateLabel: string;
+  maxGuests: number;
+  invitationUrl: string;
+}
+
+export function buildRsvpReminderEmail({
+  guestName,
+  coupleTitle,
+  weddingDateLabel,
+  maxGuests,
+  invitationUrl,
+}: RsvpReminderEmailParams) {
+  const safeGuestName = escapeHtml(guestName);
+  const safeCoupleTitle = escapeHtml(coupleTitle);
+  const safeWeddingDate = escapeHtml(weddingDateLabel);
+  const safeUrl = escapeHtml(invitationUrl);
+  const capacityLabel =
+    maxGuests === 1 ? "1 seat reserved" : `up to ${maxGuests} seats reserved`;
+
+  const subject = `Gentle reminder: RSVP for ${coupleTitle}`;
+  const text = [
+    `Namaste ${guestName},`,
+    "",
+    `We are looking forward to celebrating the wedding of ${coupleTitle} on ${weddingDateLabel} and noticed we have not yet received your RSVP (${capacityLabel}).`,
+    "",
+    "Please confirm your attendance using your private invitation link:",
+    invitationUrl,
+    "",
+    "This link is private to your household and requires no login.",
+  ].join("\n");
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
+  <body style="margin:0;padding:32px 16px;background-color:#F8F7F2;color:#252824;font-family:Manrope,Arial,sans-serif;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto;background-color:#FFFFFF;border:1px solid #E3E2DA;border-radius:12px;">
+      <tr>
+        <td style="padding:32px;">
+          <p style="margin:0 0 6px;font-size:11px;font-weight:600;letter-spacing:0.18em;text-transform:uppercase;color:#B39A68;">RSVP Reminder</p>
+          <p style="margin:0;font-family:'Cormorant Garamond',Georgia,serif;font-size:32px;font-weight:500;line-height:38px;color:#243D32;">${safeCoupleTitle}</p>
+          <p style="margin:6px 0 0;font-size:14px;color:#5C615A;">${safeWeddingDate}</p>
+          <hr style="border:none;border-top:1px solid #E3E2DA;margin:20px 0;" />
+          <p style="margin:0 0 12px;font-size:15px;line-height:24px;color:#252824;">
+            Namaste <strong>${safeGuestName}</strong>,
+          </p>
+          <p style="margin:0 0 16px;font-size:14px;line-height:22px;color:#5C615A;">
+            We would love to know if you can join us for the celebrations (${escapeHtml(capacityLabel)}). Please confirm your attendance below.
+          </p>
+          <p style="margin:24px 0;">
+            <a href="${safeUrl}" style="display:inline-block;padding:12px 24px;background-color:#243D32;color:#FFFFFF;text-decoration:none;border-radius:6px;font-size:14px;font-weight:500;">
+              Confirm RSVP
+            </a>
+          </p>
+          <p style="margin:0;font-size:12px;line-height:18px;color:#5C615A;">
+            This private link is unique to your household and requires no login.
+          </p>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`;
+
+  return { subject, html, text };
+}

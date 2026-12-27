@@ -79,9 +79,9 @@ describe("DashboardPage", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Aarav & Meera" })).toBeTruthy();
     expect(screen.getByText("42 days")).toBeTruthy();
     expect(screen.getByText("14 February 2027 · Udaipur, Rajasthan")).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Your wedding workspace is ready" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Review Wedding Details" }).getAttribute("href")).toBe(
-      "/app/settings/wedding",
+    expect(screen.getByRole("heading", { name: "No upcoming ceremonies yet" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Add Wedding Event" }).getAttribute("href")).toBe(
+      "/app/events",
     );
   });
 });

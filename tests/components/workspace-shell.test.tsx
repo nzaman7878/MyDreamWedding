@@ -47,6 +47,7 @@ describe("WorkspaceShell", () => {
     const links = within(nav).getAllByRole("link");
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       "/app",
+      "/app/events",
       "/app/settings/wedding",
       "/app/settings/members",
     ]);
@@ -73,6 +74,7 @@ describe("WorkspaceShell", () => {
     const links = within(nav).getAllByRole("link");
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       "/app",
+      "/app/events",
       "/app/settings/wedding",
       "/app/settings/members",
     ]);

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Card, CardDescription, CardHeader, CardTitle, EmptyState } from "@/components/ui";
-import { formatWeddingDate } from "@/lib/format";
+import { formatWeddingDate, formatWeddingDateTime } from "@/lib/format";
 import { getDashboardOverview } from "@/modules/wedding/dashboard";
 import { getServerWorkspaceContext } from "@/modules/wedding/server";
 
@@ -72,18 +72,51 @@ export default async function DashboardPage() {
       {/* Available workspace summary & honest empty states */}
       <div className="grid grid-cols-1 gap-lg lg:grid-cols-12">
         <div className="flex flex-col gap-lg lg:col-span-8">
-          <EmptyState
-            title="Your wedding workspace is ready"
-            description="Events, tasks, guests, expenses, and gallery views will appear here automatically as each planning module is enabled."
-            action={
-              <Link
-                href="/app/settings/wedding"
-                className="inline-flex min-h-[44px] items-center justify-center rounded-sm bg-primary px-lg py-md text-sm font-medium text-on-primary transition-colors duration-[120ms] ease-out hover:bg-primary-hover"
-              >
-                Review Wedding Details
+          <section className="rounded-md border border-outline bg-surface-elevated p-lg">
+            <div className="mb-base flex items-center justify-between gap-base">
+              <h2 className="text-xl font-semibold leading-7 text-on-surface">
+                Upcoming Events
+              </h2>
+              <Link href="/app/events" className="text-xs font-medium text-primary hover:underline">
+                {overview.summary.events > 0
+                  ? `View all ${overview.summary.events} events`
+                  : "Manage events"}
               </Link>
-            }
-          />
+            </div>
+            {overview.upcomingEvents.length === 0 ? (
+              <EmptyState
+                title="No upcoming ceremonies yet"
+                description="Add your Roka, Mehendi, Haldi, Sangeet, Wedding, or Reception to build the schedule."
+                action={
+                  <Link
+                    href="/app/events"
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-sm bg-primary px-lg py-md text-sm font-medium text-on-primary transition-colors duration-[120ms] ease-out hover:bg-primary-hover"
+                  >
+                    Add Wedding Event
+                  </Link>
+                }
+              />
+            ) : (
+              <div className="divide-y divide-outline">
+                {overview.upcomingEvents.map((event) => (
+                  <div
+                    key={event.id}
+                    className="flex flex-col justify-between gap-xs py-md sm:flex-row sm:items-center"
+                  >
+                    <div>
+                      <p className="text-sm font-semibold leading-5 text-on-surface">
+                        {event.name}
+                      </p>
+                      <p className="text-[13px] leading-5 tabular-nums text-on-surface-secondary">
+                        {formatWeddingDateTime(event.startsAt, wedding.timeZone)}
+                        {event.venueName ? ` · ${event.venueName}` : ""}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
         </div>
 
         <div className="flex flex-col gap-lg lg:col-span-4">
@@ -97,6 +130,12 @@ export default async function DashboardPage() {
               </div>
             </CardHeader>
             <dl className="mt-base divide-y divide-outline text-sm">
+              <div className="flex items-center justify-between gap-base py-sm">
+                <dt className="text-on-surface-secondary">Events</dt>
+                <dd className="font-medium tabular-nums text-on-surface">
+                  {overview.summary.events}
+                </dd>
+              </div>
               <div className="flex items-center justify-between gap-base py-sm">
                 <dt className="text-on-surface-secondary">Couple</dt>
                 <dd className="font-medium text-on-surface">

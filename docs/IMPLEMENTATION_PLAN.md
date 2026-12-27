@@ -94,7 +94,7 @@ Use **Phase 01** through **Phase 41** for day-to-day work. The original PRD stag
 
 ### Milestone 2 — Planning
 
-- [ ] **Phase 15 — Wedding events**<br>
+- [x] **Phase 15 — Wedding events**<br>
   Add ceremony CRUD, venue and timezone fields, chronological event view, archive flow and upcoming dashboard items.<br>
   **Verify** — Reject inverted times and foreign edits. Verify local dates, archive visibility and ordering.<br>
   **Commit** — `feat(events): manage wedding ceremonies and schedules`

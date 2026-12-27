@@ -1,4 +1,5 @@
 import "server-only";
+import { getUpcomingEventsForDashboard } from "@/modules/events/service";
 import { getWeddingById } from "./service";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -35,7 +36,14 @@ export interface DashboardOverview {
     daysRemaining: number;
   };
   summary: DashboardSummary;
-  upcomingEvents: Array<{ id: string; name: string; startsAt: string }>;
+  upcomingEvents: Array<{
+    id: string;
+    name: string;
+    type: string | null;
+    startsAt: string;
+    endsAt: string | null;
+    venueName: string | null;
+  }>;
   upcomingTasks: Array<{ id: string; title: string; dueDate: string | null; priority: string }>;
 }
 
@@ -71,10 +79,13 @@ export async function getDashboardOverview(
   weddingId: string,
   now = new Date(),
 ): Promise<DashboardOverview> {
-  const wedding = await getWeddingById(weddingId);
+  const [wedding, eventStats] = await Promise.all([
+    getWeddingById(weddingId),
+    getUpcomingEventsForDashboard(weddingId, now),
+  ]);
   const daysRemaining = computeDaysRemaining(wedding.weddingDate, wedding.timeZone, now);
 
-  // Module summaries (events, tasks, guests, expenses, vendors) plug in as Phases 15–26 land.
+  // Additional module summaries (tasks, guests, expenses, vendors) plug in as Phases 16–26 land.
   return {
     wedding: {
       id: wedding.id,
@@ -91,7 +102,7 @@ export async function getDashboardOverview(
       daysRemaining,
     },
     summary: {
-      events: 0,
+      events: eventStats.totalActive,
       tasks: {
         total: 0,
         completed: 0,
@@ -105,7 +116,7 @@ export async function getDashboardOverview(
       totalExpensePaise: 0,
       vendors: 0,
     },
-    upcomingEvents: [],
+    upcomingEvents: eventStats.upcoming,
     upcomingTasks: [],
   };
 }

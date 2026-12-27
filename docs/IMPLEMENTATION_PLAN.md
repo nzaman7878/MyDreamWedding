@@ -131,7 +131,7 @@ Use **Phase 01** through **Phase 41** for day-to-day work. The original PRD stag
   **Verify** — Test repeat requests, missing addresses, foreign IDs and reminder exclusions using fixtures.<br>
   **Commit** — `feat(email): queue invitation and reminder batches`
 
-- [ ] **Phase 22 — Email delivery**<br>
+- [x] **Phase 22 — Email delivery**<br>
   Resolve scheduler contract below. Implement authenticated worker, atomic leases, bounded sends, stale recovery and retry backoff.<br>
   **Verify** — Run overlapping workers against mocked Resend. Simulate timeouts, expired leases and exhausted retries.<br>
   **Commit** — `feat(email): process scheduled batches with retry recovery`

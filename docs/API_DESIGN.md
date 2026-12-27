@@ -2733,28 +2733,26 @@ This may be deferred if the initial UI does not expose retry controls.
 
 # 87. Internal Email Worker
 
-## POST `/api/internal/jobs/email`
+## GET `/api/internal/cron/process-emails`
 
 Not accessible to normal users.
 
-Called by Vercel Cron.
+Called by Vercel Cron (`vercel.json` schedule) using HTTP `GET`.
 
-Authentication uses internal Cron secret.
+Authentication uses `Authorization: Bearer <CRON_SECRET>` compared in constant time.
 
 ### Flow
 
 ```text
-Validate Internal Secret
+Validate Cron Secret
 ↓
 Recover stale PROCESSING jobs
 ↓
-Claim pending jobs atomically
+Claim pending jobs atomically (bounded batch)
 ↓
-Process small batch
+Render live email templates and send via Resend
 ↓
-Send via Resend
-↓
-Mark SENT / Retry / FAILED
+Mark SENT / PENDING (retry backoff) / FAILED / CANCELLED
 ```
 
 ### Response
@@ -2762,9 +2760,13 @@ Mark SENT / Retry / FAILED
 ```json
 {
   "data": {
-    "claimed": 50,
-    "sent": 47,
-    "failed": 3
+    "recovered": 0,
+    "staleFailed": 0,
+    "claimed": 20,
+    "sent": 18,
+    "retried": 1,
+    "failed": 1,
+    "cancelled": 0
   }
 }
 ```

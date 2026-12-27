@@ -367,3 +367,62 @@ export async function deleteTask(weddingId: string, taskId: string): Promise<voi
     throw notFoundError("Task was not found.");
   }
 }
+
+export async function getTaskStatsForDashboard(
+  weddingId: string,
+  limit = 5,
+): Promise<{
+  total: number;
+  completed: number;
+  upcoming: Array<{
+    id: string;
+    title: string;
+    dueDate: string | null;
+    priority: TaskPriority;
+    status: TaskStatus;
+  }>;
+}> {
+  await connectDB();
+  const Task = getTaskModel();
+  const weddingObjectId = new Types.ObjectId(weddingId);
+
+  const [total, completed, datedUpcoming] = await Promise.all([
+    Task.countDocuments({ weddingId: weddingObjectId }),
+    Task.countDocuments({ weddingId: weddingObjectId, status: "COMPLETED" }),
+    Task.find({
+      weddingId: weddingObjectId,
+      status: { $ne: "COMPLETED" },
+      dueDate: { $ne: null },
+    })
+      .sort({ dueDate: 1, _id: 1 })
+      .limit(limit)
+      .select("title dueDate priority status")
+      .lean(),
+  ]);
+
+  let upcomingDocs = datedUpcoming;
+  if (upcomingDocs.length < limit) {
+    const undated = await Task.find({
+      weddingId: weddingObjectId,
+      status: { $ne: "COMPLETED" },
+      dueDate: null,
+    })
+      .sort({ createdAt: -1, _id: -1 })
+      .limit(limit - upcomingDocs.length)
+      .select("title dueDate priority status")
+      .lean();
+    upcomingDocs = [...upcomingDocs, ...undated];
+  }
+
+  return {
+    total,
+    completed,
+    upcoming: upcomingDocs.map((doc) => ({
+      id: doc._id.toString(),
+      title: doc.title,
+      dueDate: doc.dueDate ? doc.dueDate.toISOString() : null,
+      priority: doc.priority,
+      status: doc.status,
+    })),
+  };
+}

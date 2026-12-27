@@ -28,7 +28,7 @@ export default async function TasksPage() {
     listEvents(workspace.context.weddingId, { includeArchived: false }),
     listTasks(workspace.context.weddingId, workspace.context.membershipId, {
       page: 1,
-      limit: 50,
+      limit: 20,
       mine: false,
     }),
   ]);
@@ -36,6 +36,7 @@ export default async function TasksPage() {
   return (
     <TasksManager
       initialTasks={taskList.data}
+      initialPagination={taskList.pagination}
       members={members.map((m) => ({
         membershipId: m.membershipId,
         name: m.user.name,

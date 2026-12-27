@@ -104,7 +104,7 @@ Use **Phase 01** through **Phase 41** for day-to-day work. The original PRD stag
   **Verify** — Reject foreign references. Test removed assignees, archived events and status transitions.<br>
   **Commit** — `feat(tasks): assign and update wedding tasks`
 
-- [ ] **Phase 17 — Task views**<br>
+- [x] **Phase 17 — Task views**<br>
   Add All, My and Completed views, filters, inline changes and dashboard task counts.<br>
   **Verify** — Compare two members' results, overdue date boundaries and failed update recovery.<br>
   **Commit** — `feat(tasks): add filtered task views and dashboard counts`

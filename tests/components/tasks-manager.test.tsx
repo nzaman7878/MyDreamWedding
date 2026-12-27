@@ -80,4 +80,56 @@ describe("TasksManager", () => {
     });
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
+
+  test("switches task views and reverts inline status update on conflict with reload recovery", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            error: {
+              code: "CONFLICT",
+              message: "This task was updated by someone else. Reload and try again.",
+            },
+          }),
+          { status: 409, headers: { "Content-Type": "application/json" } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            data: [],
+            pagination: { page: 1, limit: 20, total: 0, totalPages: 0 },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      );
+
+    render(
+      <TasksManager
+        initialTasks={[FORMER_MEMBER_TASK]}
+        members={[{ membershipId: "m-1", name: "Meera Kapoor", role: "ADMIN" }]}
+        activeEvents={[{ id: "ev-1", name: "Sangeet" }]}
+        timeZone="Asia/Kolkata"
+      />,
+    );
+
+    const statusSelect = screen.getByLabelText(
+      "Status for Confirm decorator quote",
+    ) as HTMLSelectElement;
+    fireEvent.change(statusSelect, { target: { value: "COMPLETED" } });
+
+    expect(
+      await screen.findByText("This task was updated by someone else. Reload and try again."),
+    ).toBeTruthy();
+    // Must revert back to TODO after failed update.
+    expect(statusSelect.value).toBe("TODO");
+    expect(screen.getByRole("button", { name: "Reload Tasks" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("tab", { name: "My Tasks" }));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenLastCalledWith("/api/tasks?page=1&limit=20&mine=true");
+      expect(screen.getByText("No matching tasks")).toBeTruthy();
+    });
+  });
 });

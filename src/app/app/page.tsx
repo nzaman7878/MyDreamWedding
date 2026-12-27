@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Card, CardDescription, CardHeader, CardTitle, EmptyState } from "@/components/ui";
+import { Badge, Card, CardDescription, CardHeader, CardTitle, EmptyState } from "@/components/ui";
 import { formatWeddingDate, formatWeddingDateTime } from "@/lib/format";
+import { isTaskOverdue } from "@/modules/tasks/overdue";
+import type { TaskStatus } from "@/modules/tasks/models";
 import { getDashboardOverview } from "@/modules/wedding/dashboard";
 import { getServerWorkspaceContext } from "@/modules/wedding/server";
 
@@ -117,6 +119,85 @@ export default async function DashboardPage() {
               </div>
             )}
           </section>
+
+          <section className="rounded-md border border-outline bg-surface-elevated p-lg">
+            <div className="mb-base flex items-center justify-between gap-base">
+              <h2 className="text-xl font-semibold leading-7 text-on-surface">Upcoming Tasks</h2>
+              <Link href="/app/tasks" className="text-xs font-medium text-primary hover:underline">
+                {overview.summary.tasks.total > 0
+                  ? `${overview.summary.tasks.completed} / ${overview.summary.tasks.total} completed`
+                  : "Manage tasks"}
+              </Link>
+            </div>
+            {overview.upcomingTasks.length === 0 ? (
+              <EmptyState
+                title={
+                  overview.summary.tasks.total > 0
+                    ? "All tasks completed"
+                    : "No tasks scheduled yet"
+                }
+                description={
+                  overview.summary.tasks.total > 0
+                    ? "Every wedding task on your list is marked complete."
+                    : "Add tasks and assign family members to stay organised ahead of every ceremony."
+                }
+                action={
+                  <Link
+                    href="/app/tasks"
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-sm bg-primary px-lg py-md text-sm font-medium text-on-primary transition-colors duration-[120ms] ease-out hover:bg-primary-hover"
+                  >
+                    {overview.summary.tasks.total > 0 ? "View Tasks" : "Add First Task"}
+                  </Link>
+                }
+              />
+            ) : (
+              <div className="divide-y divide-outline">
+                {overview.upcomingTasks.map((task) => {
+                  const overdue = isTaskOverdue(
+                    task.dueDate,
+                    task.status as TaskStatus,
+                    wedding.timeZone,
+                  );
+                  const priorityVariant =
+                    task.priority === "HIGH"
+                      ? "error"
+                      : task.priority === "MEDIUM"
+                        ? "warning"
+                        : "neutral";
+                  return (
+                    <div
+                      key={task.id}
+                      className="flex flex-wrap items-center justify-between gap-sm py-md"
+                    >
+                      <div>
+                        <p className="text-sm font-medium leading-5 text-on-surface">
+                          {task.title}
+                        </p>
+                        <p
+                          className={`text-[13px] leading-5 tabular-nums ${
+                            overdue ? "font-medium text-error" : "text-on-surface-secondary"
+                          }`}
+                        >
+                          {task.dueDate
+                            ? `${formatWeddingDate(task.dueDate, wedding.timeZone)}${
+                                overdue ? " · Overdue" : ""
+                              }`
+                            : "No due date"}
+                        </p>
+                      </div>
+                      <Badge variant={priorityVariant}>
+                        {task.priority === "HIGH"
+                          ? "High"
+                          : task.priority === "MEDIUM"
+                            ? "Medium"
+                            : "Low"}
+                      </Badge>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
         </div>
 
         <div className="flex flex-col gap-lg lg:col-span-4">
@@ -134,6 +215,12 @@ export default async function DashboardPage() {
                 <dt className="text-on-surface-secondary">Events</dt>
                 <dd className="font-medium tabular-nums text-on-surface">
                   {overview.summary.events}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-base py-sm">
+                <dt className="text-on-surface-secondary">Tasks</dt>
+                <dd className="font-medium tabular-nums text-on-surface">
+                  {overview.summary.tasks.completed} / {overview.summary.tasks.total}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-base py-sm">

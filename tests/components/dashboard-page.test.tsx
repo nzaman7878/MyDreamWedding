@@ -83,5 +83,10 @@ describe("DashboardPage", () => {
     expect(screen.getByRole("link", { name: "Add Wedding Event" }).getAttribute("href")).toBe(
       "/app/events",
     );
+    expect(screen.getByRole("heading", { name: "No tasks scheduled yet" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Add First Task" }).getAttribute("href")).toBe(
+      "/app/tasks",
+    );
+    expect(screen.getByText("0 / 0")).toBeTruthy();
   });
 });

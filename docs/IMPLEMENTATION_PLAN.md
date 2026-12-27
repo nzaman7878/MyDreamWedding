@@ -136,7 +136,7 @@ Use **Phase 01** through **Phase 41** for day-to-day work. The original PRD stag
   **Verify** — Run overlapping workers against mocked Resend. Simulate timeouts, expired leases and exhausted retries.<br>
   **Commit** — `feat(email): process scheduled batches with retry recovery`
 
-- [ ] **Phase 23 — Campaign controls**<br>
+- [x] **Phase 23 — Campaign controls**<br>
   Connect send and reminder controls to batch progress and retry-failed APIs with explicit feedback.<br>
   **Verify** — Verify mixed outcomes, foreign batch denial and retries that skip successful recipients.<br>
   **Commit** — `feat(guests): track delivery and retry failed emails`

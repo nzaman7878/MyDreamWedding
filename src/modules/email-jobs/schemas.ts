@@ -62,6 +62,13 @@ export const sendBulkRemindersSchema = z
     }
   });
 
+export const batchIdSchema = z
+  .string()
+  .trim()
+  .min(6, "Invalid batch ID")
+  .max(120, "Invalid batch ID")
+  .regex(/^[A-Za-z0-9_-]+$/, "Invalid batch ID");
+
 export const sendSingleGuestEmailSchema = z
   .object({
     campaignKey: campaignKeySchema.optional(),

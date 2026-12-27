@@ -426,3 +426,105 @@ export async function renderEmailJob(
 
   return { to: job.recipientEmail, ...template };
 }
+
+export interface EmailBatchProgress {
+  batchId: string;
+  total: number;
+  pending: number;
+  processing: number;
+  sent: number;
+  failed: number;
+  cancelled: number;
+  completed: boolean;
+}
+
+export interface RetryFailedBatchResult {
+  retriedCount: number;
+  batch: EmailBatchProgress;
+}
+
+export async function getEmailBatchProgress(
+  weddingId: string,
+  batchId: string,
+): Promise<EmailBatchProgress> {
+  await connectDB();
+  const EmailJob = getEmailJobModel();
+
+  const [row] = await EmailJob.aggregate<{
+    total: number;
+    pending: number;
+    processing: number;
+    sent: number;
+    failed: number;
+    cancelled: number;
+  }>([
+    { $match: { weddingId: new Types.ObjectId(weddingId), batchId } },
+    {
+      $group: {
+        _id: null,
+        total: { $sum: 1 },
+        pending: { $sum: { $cond: [{ $eq: ["$status", "PENDING"] }, 1, 0] } },
+        processing: { $sum: { $cond: [{ $eq: ["$status", "PROCESSING"] }, 1, 0] } },
+        sent: { $sum: { $cond: [{ $eq: ["$status", "SENT"] }, 1, 0] } },
+        failed: { $sum: { $cond: [{ $eq: ["$status", "FAILED"] }, 1, 0] } },
+        cancelled: { $sum: { $cond: [{ $eq: ["$status", "CANCELLED"] }, 1, 0] } },
+      },
+    },
+  ]);
+
+  if (!row || row.total === 0) {
+    throw notFoundError("Email batch was not found.");
+  }
+
+  return {
+    batchId,
+    total: row.total,
+    pending: row.pending,
+    processing: row.processing,
+    sent: row.sent,
+    failed: row.failed,
+    cancelled: row.cancelled,
+    completed: row.pending === 0 && row.processing === 0,
+  };
+}
+
+export async function retryFailedEmailBatch(
+  weddingId: string,
+  batchId: string,
+  now = new Date(),
+): Promise<RetryFailedBatchResult> {
+  await connectDB();
+  const EmailJob = getEmailJobModel();
+  const weddingObjectId = new Types.ObjectId(weddingId);
+
+  // Confirm the batch exists within this wedding before retrying.
+  const exists = await EmailJob.exists({ weddingId: weddingObjectId, batchId });
+  if (!exists) {
+    throw notFoundError("Email batch was not found.");
+  }
+
+  // Only reset FAILED jobs; SENT, PENDING, PROCESSING, and CANCELLED stay untouched.
+  const result = await EmailJob.updateMany(
+    {
+      weddingId: weddingObjectId,
+      batchId,
+      status: "FAILED",
+    },
+    {
+      $set: {
+        status: "PENDING",
+        attempts: 0,
+        nextAttemptAt: now,
+        lockedAt: null,
+        lockId: null,
+        lastError: null,
+      },
+    },
+  );
+
+  const batch = await getEmailBatchProgress(weddingId, batchId);
+  return {
+    retriedCount: result.modifiedCount,
+    batch,
+  };
+}

@@ -16,6 +16,7 @@ import {
   TextAreaField,
 } from "@/components/ui";
 import type { PagePagination } from "@/server/http/response";
+import type { EmailBatchProgress, EnqueueEmailBatchResult } from "@/modules/email-jobs/service";
 import type { RsvpStatus } from "@/modules/guests/models";
 import type { GuestSummary, RsvpSummary } from "@/modules/guests/service";
 
@@ -90,6 +91,15 @@ interface GuestShareState {
   whatsappUrl: string;
 }
 
+interface ActiveBatchState {
+  label: string;
+  batchId: string;
+  progress: EmailBatchProgress | null;
+  skippedMissingEmail: number;
+  skippedIneligible: number;
+  skippedDuplicate: number;
+}
+
 export interface GuestsManagerProps {
   initialGuests: GuestSummary[];
   initialPagination: PagePagination;
@@ -120,6 +130,10 @@ export function GuestsManager({
   const [shareState, setShareState] = useState<GuestShareState | null>(null);
   const [copiedShareLink, setCopiedShareLink] = useState(false);
   const [copyFallbackMessage, setCopyFallbackMessage] = useState<string | null>(null);
+  const [campaignBusyKey, setCampaignBusyKey] = useState<string | null>(null);
+  const [activeBatch, setActiveBatch] = useState<ActiveBatchState | null>(null);
+  const [batchRefreshing, setBatchRefreshing] = useState(false);
+  const [batchRetrying, setBatchRetrying] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -315,6 +329,117 @@ export function GuestsManager({
     }
   }
 
+  async function refreshBatchProgress(batchId: string) {
+    setBatchRefreshing(true);
+    try {
+      const response = await fetch(`/api/email-batches/${encodeURIComponent(batchId)}`);
+      if (!response.ok) {
+        const payload = (await response.json().catch(() => null)) as ErrorPayload | null;
+        setFormError(payload?.error?.message ?? "Unable to load email batch progress.");
+        return;
+      }
+      const payload = (await response.json()) as { data: EmailBatchProgress };
+      setActiveBatch((prev) =>
+        prev && prev.batchId === batchId ? { ...prev, progress: payload.data } : prev,
+      );
+    } catch {
+      setFormError("Unable to reach the server. Please try again.");
+    } finally {
+      setBatchRefreshing(false);
+    }
+  }
+
+  async function enqueueEmailCampaign(params: {
+    busyKey: string;
+    label: string;
+    url: string;
+    body?: Record<string, unknown>;
+  }) {
+    setCampaignBusyKey(params.busyKey);
+    setFormError(null);
+    setStatusMessage(null);
+    try {
+      const response = await fetch(params.url, {
+        method: "POST",
+        headers: params.body ? { "Content-Type": "application/json" } : undefined,
+        body: params.body ? JSON.stringify(params.body) : undefined,
+      });
+      if (!response.ok) {
+        const payload = (await response.json().catch(() => null)) as ErrorPayload | null;
+        setFormError(payload?.error?.message ?? "Unable to queue emails.");
+        return;
+      }
+      const payload = (await response.json()) as { data: EnqueueEmailBatchResult };
+      const { batchId, jobsCreated, skippedMissingEmail, skippedIneligible, skippedDuplicate } =
+        payload.data;
+
+      if (jobsCreated === 0 || !batchId) {
+        const reasons: string[] = [];
+        if (skippedDuplicate > 0) reasons.push(`${skippedDuplicate} already queued`);
+        if (skippedMissingEmail > 0) reasons.push(`${skippedMissingEmail} missing email`);
+        if (skippedIneligible > 0) reasons.push(`${skippedIneligible} ineligible`);
+        setStatusMessage(
+          reasons.length > 0
+            ? `No new emails queued (${reasons.join(", ")}).`
+            : "No eligible guests found to email.",
+        );
+        return;
+      }
+
+      setActiveBatch({
+        label: params.label,
+        batchId,
+        progress: null,
+        skippedMissingEmail,
+        skippedIneligible,
+        skippedDuplicate,
+      });
+      setStatusMessage(
+        `Queued ${jobsCreated} ${jobsCreated === 1 ? "email" : "emails"} for delivery.`,
+      );
+      await refreshBatchProgress(batchId);
+    } catch {
+      setFormError("Unable to reach the server. Please try again.");
+    } finally {
+      setCampaignBusyKey(null);
+    }
+  }
+
+  async function handleRetryFailedBatch() {
+    if (!activeBatch) return;
+    setBatchRetrying(true);
+    setFormError(null);
+    setStatusMessage(null);
+    try {
+      const response = await fetch(
+        `/api/email-batches/${encodeURIComponent(activeBatch.batchId)}/retry-failed`,
+        { method: "POST" },
+      );
+      if (!response.ok) {
+        const payload = (await response.json().catch(() => null)) as ErrorPayload | null;
+        setFormError(payload?.error?.message ?? "Unable to retry failed emails.");
+        return;
+      }
+      const payload = (await response.json()) as {
+        data: { retriedCount: number; batch: EmailBatchProgress };
+      };
+      setActiveBatch((prev) =>
+        prev && prev.batchId === payload.data.batch.batchId
+          ? { ...prev, progress: payload.data.batch }
+          : prev,
+      );
+      setStatusMessage(
+        `Queued ${payload.data.retriedCount} failed ${
+          payload.data.retriedCount === 1 ? "email" : "emails"
+        } for retry.`,
+      );
+    } catch {
+      setFormError("Unable to reach the server. Please try again.");
+    } finally {
+      setBatchRetrying(false);
+    }
+  }
+
   async function handleDelete(guest: GuestSummary) {
     setBusyId(guest.id);
     setFormError(null);
@@ -361,8 +486,126 @@ export function GuestsManager({
           </p>
         </div>
 
-        <Button onClick={openCreate}>Add Guest</Button>
+        <div className="flex flex-wrap gap-sm">
+          <Button
+            variant="outline"
+            isLoading={campaignBusyKey === "bulk-invitations"}
+            onClick={() =>
+              void enqueueEmailCampaign({
+                busyKey: "bulk-invitations",
+                label: "Invitation Campaign",
+                url: "/api/guests/actions/send-invitations",
+                body: { scope: "ALL_UNSENT" },
+              })
+            }
+          >
+            Send Invitations
+          </Button>
+          <Button
+            variant="outline"
+            isLoading={campaignBusyKey === "bulk-reminders"}
+            onClick={() =>
+              void enqueueEmailCampaign({
+                busyKey: "bulk-reminders",
+                label: "RSVP Reminder Campaign",
+                url: "/api/guests/actions/send-reminders",
+                body: { scope: "ALL_PENDING_RSVP" },
+              })
+            }
+          >
+            Send Reminders
+          </Button>
+          <Button onClick={openCreate}>Add Guest</Button>
+        </div>
       </div>
+
+      {activeBatch ? (
+        <section
+          aria-label="Email campaign progress"
+          className="flex flex-col gap-base rounded-md border border-outline bg-surface-elevated p-base sm:p-lg"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-base">
+            <div>
+              <h2 className="text-base font-semibold leading-6 text-on-surface">
+                {activeBatch.label}
+              </h2>
+              <p className="mt-0.5 text-[13px] tabular-nums text-on-surface-secondary">
+                {activeBatch.progress
+                  ? activeBatch.progress.completed
+                    ? "Batch finished processing."
+                    : "Scheduled for background delivery."
+                  : "Checking delivery progress..."}
+                {activeBatch.skippedMissingEmail > 0
+                  ? ` · ${activeBatch.skippedMissingEmail} skipped (no email)`
+                  : ""}
+                {activeBatch.skippedIneligible > 0
+                  ? ` · ${activeBatch.skippedIneligible} skipped (ineligible)`
+                  : ""}
+                {activeBatch.skippedDuplicate > 0
+                  ? ` · ${activeBatch.skippedDuplicate} already queued`
+                  : ""}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-xs">
+              <Button
+                variant="outline"
+                size="sm"
+                isLoading={batchRefreshing}
+                onClick={() => void refreshBatchProgress(activeBatch.batchId)}
+              >
+                Refresh Status
+              </Button>
+              {activeBatch.progress && activeBatch.progress.failed > 0 ? (
+                <Button
+                  size="sm"
+                  isLoading={batchRetrying}
+                  onClick={() => void handleRetryFailedBatch()}
+                >
+                  Retry Failed ({activeBatch.progress.failed})
+                </Button>
+              ) : null}
+              <Button variant="ghost" size="sm" onClick={() => setActiveBatch(null)}>
+                Dismiss
+              </Button>
+            </div>
+          </div>
+
+          {activeBatch.progress ? (
+            <dl className="grid grid-cols-2 gap-sm text-sm sm:grid-cols-5">
+              <div className="rounded-sm border border-outline bg-surface px-md py-sm">
+                <dt className="text-xs text-on-surface-secondary">Sent</dt>
+                <dd className="font-semibold tabular-nums text-success">
+                  {activeBatch.progress.sent}
+                </dd>
+              </div>
+              <div className="rounded-sm border border-outline bg-surface px-md py-sm">
+                <dt className="text-xs text-on-surface-secondary">Pending</dt>
+                <dd className="font-semibold tabular-nums text-on-surface">
+                  {activeBatch.progress.pending}
+                </dd>
+              </div>
+              <div className="rounded-sm border border-outline bg-surface px-md py-sm">
+                <dt className="text-xs text-on-surface-secondary">Processing</dt>
+                <dd className="font-semibold tabular-nums text-info">
+                  {activeBatch.progress.processing}
+                </dd>
+              </div>
+              <div className="rounded-sm border border-outline bg-surface px-md py-sm">
+                <dt className="text-xs text-on-surface-secondary">Failed</dt>
+                <dd className="font-semibold tabular-nums text-error">
+                  {activeBatch.progress.failed}
+                </dd>
+              </div>
+              <div className="rounded-sm border border-outline bg-surface px-md py-sm">
+                <dt className="text-xs text-on-surface-secondary">Cancelled</dt>
+                <dd className="font-semibold tabular-nums text-on-surface-secondary">
+                  {activeBatch.progress.cancelled}
+                </dd>
+              </div>
+            </dl>
+          ) : null}
+        </section>
+      ) : null}
 
       {rsvpSummary ? (
         <section
@@ -771,7 +1014,39 @@ export function GuestsManager({
                           </Button>
                         </div>
                       ) : (
-                        <div className="flex justify-end gap-xs">
+                        <div className="flex flex-wrap justify-end gap-xs">
+                          {guest.email ? (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              isLoading={campaignBusyKey === `inv-${guest.id}`}
+                              onClick={() =>
+                                void enqueueEmailCampaign({
+                                  busyKey: `inv-${guest.id}`,
+                                  label: `Invitation for ${guest.name}`,
+                                  url: `/api/guests/${guest.id}/send-invitation`,
+                                })
+                              }
+                            >
+                              Send Invite
+                            </Button>
+                          ) : null}
+                          {guest.email && guest.rsvpStatus === "PENDING" ? (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              isLoading={campaignBusyKey === `rem-${guest.id}`}
+                              onClick={() =>
+                                void enqueueEmailCampaign({
+                                  busyKey: `rem-${guest.id}`,
+                                  label: `Reminder for ${guest.name}`,
+                                  url: `/api/guests/${guest.id}/send-reminder`,
+                                })
+                              }
+                            >
+                              Remind
+                            </Button>
+                          ) : null}
                           <Button
                             variant="outline"
                             size="sm"

@@ -200,4 +200,87 @@ describe("GuestsManager", () => {
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(screen.queryByText("Share invitation for Vikram Patel")).toBeNull();
   });
+
+  test("queues bulk invitations, displays mixed batch progress, and retries failed recipients", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            data: {
+              batchId: "batch_abc123",
+              jobsCreated: 2,
+              skippedMissingEmail: 1,
+              skippedIneligible: 0,
+              skippedDuplicate: 0,
+            },
+          }),
+          { status: 202, headers: { "Content-Type": "application/json" } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            data: {
+              batchId: "batch_abc123",
+              total: 2,
+              pending: 0,
+              processing: 0,
+              sent: 1,
+              failed: 1,
+              cancelled: 0,
+              completed: true,
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            data: {
+              retriedCount: 1,
+              batch: {
+                batchId: "batch_abc123",
+                total: 2,
+                pending: 1,
+                processing: 0,
+                sent: 1,
+                failed: 0,
+                cancelled: 0,
+                completed: false,
+              },
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      );
+
+    render(
+      <GuestsManager
+        initialGuests={[SAMPLE_GUEST]}
+        initialPagination={{ page: 1, limit: 20, total: 1, totalPages: 1 }}
+        activeEvents={[{ id: "ev-1", name: "Mehendi" }]}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Send Invitations" }));
+
+    await waitFor(() => {
+      expect(screen.getByText("Invitation Campaign")).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Retry Failed (1)" })).toBeTruthy();
+      expect(screen.getByText(/1 skipped \(no email\)/)).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry Failed (1)" }));
+
+    await waitFor(() => {
+      expect(screen.getByText("Queued 1 failed email for retry.")).toBeTruthy();
+      expect(screen.queryByRole("button", { name: /Retry Failed/ })).toBeNull();
+    });
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("/api/guests/actions/send-invitations");
+    expect(fetchMock.mock.calls[1]?.[0]).toBe("/api/email-batches/batch_abc123");
+    expect(fetchMock.mock.calls[2]?.[0]).toBe("/api/email-batches/batch_abc123/retry-failed");
+  });
 });

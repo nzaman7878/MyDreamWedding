@@ -48,6 +48,7 @@ describe("WorkspaceShell", () => {
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       "/app",
       "/app/events",
+      "/app/tasks",
       "/app/settings/wedding",
       "/app/settings/members",
     ]);
@@ -75,6 +76,7 @@ describe("WorkspaceShell", () => {
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       "/app",
       "/app/events",
+      "/app/tasks",
       "/app/settings/wedding",
       "/app/settings/members",
     ]);

@@ -99,7 +99,7 @@ Use **Phase 01** through **Phase 41** for day-to-day work. The original PRD stag
   **Verify** — Reject inverted times and foreign edits. Verify local dates, archive visibility and ordering.<br>
   **Commit** — `feat(events): manage wedding ceremonies and schedules`
 
-- [ ] **Phase 16 — Task management**<br>
+- [x] **Phase 16 — Task management**<br>
   Add task CRUD, priority, dates, event links, assignments and status updates. Connect member removal to assignment handling.<br>
   **Verify** — Reject foreign references. Test removed assignees, archived events and status transitions.<br>
   **Commit** — `feat(tasks): assign and update wedding tasks`

@@ -534,6 +534,7 @@ export async function removeWeddingMember(
       { _id: target._id, weddingId: weddingObjectId },
       { session },
     );
+    // Tasks intentionally retain historical assignedMembershipId references; task hydration renders missing members as "Former member".
   });
 }
 

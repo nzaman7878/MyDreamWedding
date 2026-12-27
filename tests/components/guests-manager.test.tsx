@@ -142,4 +142,62 @@ describe("GuestsManager", () => {
     expect(fetchMock.mock.calls[1]?.[0]).toBe("/api/guests/guest-1");
     expect(fetchMock.mock.calls[1]?.[1]).toMatchObject({ method: "DELETE" });
   });
+
+  test("loads private share link, handles copy fallback, and exposes manual WhatsApp share link", async () => {
+    const shareUrl = "https://mydreamwedding.example/invite/abc123tokenvalue";
+    const whatsappUrl = "https://wa.me/?text=Namaste%20Vikram";
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          data: {
+            url: shareUrl,
+            whatsappText: "Namaste Vikram",
+            whatsappUrl,
+          },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: vi.fn().mockRejectedValueOnce(new Error("Denied")) },
+      configurable: true,
+    });
+
+    render(
+      <GuestsManager
+        initialGuests={[SAMPLE_GUEST]}
+        initialPagination={{ page: 1, limit: 20, total: 1, totalPages: 1 }}
+        activeEvents={[{ id: "ev-1", name: "Mehendi" }]}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Share" }));
+
+    await waitFor(() => {
+      expect(screen.getByText("Share invitation for Vikram Patel")).toBeTruthy();
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith("/api/guests/guest-1/invitation-link");
+    const linkInput = screen.getByLabelText("Private invitation link") as HTMLInputElement;
+    expect(linkInput.value).toBe(shareUrl);
+    expect(linkInput.readOnly).toBe(true);
+
+    const waLink = screen.getByRole("link", { name: "Share on WhatsApp" });
+    expect(waLink.getAttribute("href")).toBe(whatsappUrl);
+    expect(waLink.getAttribute("rel")).toBe("noopener noreferrer");
+
+    const openLink = screen.getByRole("link", { name: "Open Invitation" });
+    expect(openLink.getAttribute("href")).toBe(shareUrl);
+
+    fireEvent.click(screen.getByRole("button", { name: "Copy Link" }));
+    await waitFor(() => {
+      expect(
+        screen.getByText("Copy is unavailable here. Select the link above to copy it manually."),
+      ).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByText("Share invitation for Vikram Patel")).toBeNull();
+  });
 });

@@ -116,7 +116,7 @@ Use **Phase 01** through **Phase 41** for day-to-day work. The original PRD stag
   **Verify** — Test invalid event references, deleted guests, archive warnings and token exclusion from CRUD.<br>
   **Commit** — `feat(guests): manage guests and event invitations`
 
-- [ ] **Phase 19 — Invitation sharing**<br>
+- [x] **Phase 19 — Invitation sharing**<br>
   Add dedicated link retrieval, copy and manual WhatsApp sharing. Build accountless invitation view with invited events only.<br>
   **Verify** — Verify stable links, invalid tokens, archived event exclusion and privacy headers.<br>
   **Commit** — `feat(invitations): share private guest invitation pages`

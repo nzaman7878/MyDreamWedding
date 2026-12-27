@@ -83,6 +83,13 @@ function buildGuestsQueryString(filters: FilterState, page: number, limit: numbe
   return params.toString();
 }
 
+interface GuestShareState {
+  guestId: string;
+  guestName: string;
+  url: string;
+  whatsappUrl: string;
+}
+
 export interface GuestsManagerProps {
   initialGuests: GuestSummary[];
   initialPagination: PagePagination;
@@ -106,6 +113,10 @@ export function GuestsManager({
   const [submitting, setSubmitting] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [shareLoadingId, setShareLoadingId] = useState<string | null>(null);
+  const [shareState, setShareState] = useState<GuestShareState | null>(null);
+  const [copiedShareLink, setCopiedShareLink] = useState(false);
+  const [copyFallbackMessage, setCopyFallbackMessage] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -241,6 +252,51 @@ export function GuestsManager({
     }
   }
 
+  async function handleOpenShare(guest: GuestSummary) {
+    setShareLoadingId(guest.id);
+    setShareState(null);
+    setCopiedShareLink(false);
+    setCopyFallbackMessage(null);
+    setFormError(null);
+    setStatusMessage(null);
+    try {
+      const response = await fetch(`/api/guests/${guest.id}/invitation-link`);
+      if (!response.ok) {
+        const payload = (await response.json().catch(() => null)) as ErrorPayload | null;
+        setFormError(payload?.error?.message ?? "Unable to load invitation link.");
+        return;
+      }
+      const payload = (await response.json()) as {
+        data: { url: string; whatsappUrl: string };
+      };
+      setShareState({
+        guestId: guest.id,
+        guestName: guest.name,
+        url: payload.data.url,
+        whatsappUrl: payload.data.whatsappUrl,
+      });
+    } catch {
+      setFormError("Unable to reach the server. Please try again.");
+    } finally {
+      setShareLoadingId(null);
+    }
+  }
+
+  async function handleCopyShareLink() {
+    if (!shareState) return;
+    setCopyFallbackMessage(null);
+    try {
+      if (!navigator.clipboard?.writeText) {
+        throw new Error("Clipboard API unavailable");
+      }
+      await navigator.clipboard.writeText(shareState.url);
+      setCopiedShareLink(true);
+    } catch {
+      setCopiedShareLink(false);
+      setCopyFallbackMessage("Copy is unavailable here. Select the link above to copy it manually.");
+    }
+  }
+
   async function handleDelete(guest: GuestSummary) {
     setBusyId(guest.id);
     setFormError(null);
@@ -253,6 +309,9 @@ export function GuestsManager({
         return;
       }
       setConfirmDeleteId(null);
+      if (shareState?.guestId === guest.id) {
+        setShareState(null);
+      }
       setGuests((prev) => prev.filter((item) => item.id !== guest.id));
       setPagination((prev) => ({ ...prev, total: Math.max(0, prev.total - 1) }));
       setStatusMessage(`Deleted "${guest.name}".`);
@@ -354,6 +413,72 @@ export function GuestsManager({
         >
           {statusMessage}
         </div>
+      ) : null}
+
+      {shareState ? (
+        <section
+          aria-label={`Share invitation for ${shareState.guestName}`}
+          className="flex flex-col gap-base rounded-md border border-outline bg-surface-elevated p-lg sm:p-xl"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-base">
+            <div>
+              <h2 className="text-base font-semibold leading-6 text-on-surface">
+                Share invitation for {shareState.guestName}
+              </h2>
+              <p className="mt-0.5 text-[13px] leading-5 text-on-surface-secondary">
+                This private link stays the same for this household and requires no login.
+              </p>
+            </div>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setShareState(null);
+                setCopiedShareLink(false);
+                setCopyFallbackMessage(null);
+              }}
+            >
+              Close
+            </Button>
+          </div>
+
+          <InputField
+            label="Private invitation link"
+            name="invitationLink"
+            type="text"
+            readOnly
+            value={shareState.url}
+            onFocus={(event) => event.currentTarget.select()}
+          />
+
+          {copyFallbackMessage ? (
+            <p role="alert" className="text-[13px] leading-5 text-on-warning-subtle">
+              {copyFallbackMessage}
+            </p>
+          ) : null}
+
+          <div className="flex flex-wrap gap-sm">
+            <Button onClick={() => void handleCopyShareLink()}>
+              {copiedShareLink ? "Link Copied" : "Copy Link"}
+            </Button>
+            <a
+              href={shareState.whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-sm border border-outline-strong bg-surface-elevated px-lg py-md text-sm font-medium text-on-surface transition-colors duration-[120ms] ease-out hover:border-primary hover:text-primary"
+            >
+              Share on WhatsApp
+            </a>
+            <a
+              href={shareState.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-sm px-md py-sm text-sm font-medium text-primary hover:underline"
+            >
+              Open Invitation
+            </a>
+          </div>
+        </section>
       ) : null}
 
       {formOpen ? (
@@ -580,6 +705,14 @@ export function GuestsManager({
                         </div>
                       ) : (
                         <div className="flex justify-end gap-xs">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            isLoading={shareLoadingId === guest.id}
+                            onClick={() => void handleOpenShare(guest)}
+                          >
+                            Share
+                          </Button>
                           <Button variant="outline" size="sm" onClick={() => openEdit(guest)}>
                             Edit
                           </Button>

@@ -321,3 +321,58 @@ export async function getGuestCountForDashboard(weddingId: string): Promise<numb
   const Guest = getGuestModel();
   return Guest.countDocuments({ weddingId: new Types.ObjectId(weddingId) });
 }
+
+export interface RsvpSummary {
+  totalGuests: number;
+  pendingInvitations: number;
+  attendingInvitations: number;
+  notAttendingInvitations: number;
+  totalPeopleAttending: number;
+}
+
+export async function getRsvpSummary(weddingId: string): Promise<RsvpSummary> {
+  await connectDB();
+  const Guest = getGuestModel();
+
+  const [row] = await Guest.aggregate<{
+    totalGuests: number;
+    pendingInvitations: number;
+    attendingInvitations: number;
+    notAttendingInvitations: number;
+    totalPeopleAttending: number;
+  }>([
+    { $match: { weddingId: new Types.ObjectId(weddingId) } },
+    {
+      $group: {
+        _id: null,
+        totalGuests: { $sum: 1 },
+        pendingInvitations: {
+          $sum: { $cond: [{ $eq: ["$rsvpStatus", "PENDING"] }, 1, 0] },
+        },
+        attendingInvitations: {
+          $sum: { $cond: [{ $eq: ["$rsvpStatus", "ATTENDING"] }, 1, 0] },
+        },
+        notAttendingInvitations: {
+          $sum: { $cond: [{ $eq: ["$rsvpStatus", "NOT_ATTENDING"] }, 1, 0] },
+        },
+        totalPeopleAttending: {
+          $sum: {
+            $cond: [
+              { $eq: ["$rsvpStatus", "ATTENDING"] },
+              { $ifNull: ["$attendingCount", 0] },
+              0,
+            ],
+          },
+        },
+      },
+    },
+  ]);
+
+  return {
+    totalGuests: row?.totalGuests ?? 0,
+    pendingInvitations: row?.pendingInvitations ?? 0,
+    attendingInvitations: row?.attendingInvitations ?? 0,
+    notAttendingInvitations: row?.notAttendingInvitations ?? 0,
+    totalPeopleAttending: row?.totalPeopleAttending ?? 0,
+  };
+}

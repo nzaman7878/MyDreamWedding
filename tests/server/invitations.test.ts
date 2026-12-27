@@ -319,6 +319,7 @@ describe("guest invitation sharing and public view", () => {
       "maxGuests",
       "name",
       "rsvpStatus",
+      "version",
     ]);
     expect(Object.keys(body.wedding).sort()).toEqual([
       "brideName",
@@ -333,6 +334,7 @@ describe("guest invitation sharing and public view", () => {
       maxGuests: 4,
       rsvpStatus: "PENDING",
       attendingCount: null,
+      version: 0,
     });
     expect(body.wedding).toEqual({
       brideName: "Meera",

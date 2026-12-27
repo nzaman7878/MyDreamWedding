@@ -121,7 +121,7 @@ Use **Phase 01** through **Phase 41** for day-to-day work. The original PRD stag
   **Verify** — Verify stable links, invalid tokens, archived event exclusion and privacy headers.<br>
   **Commit** — `feat(invitations): share private guest invitation pages`
 
-- [ ] **Phase 20 — RSVP collection**<br>
+- [x] **Phase 20 — RSVP collection**<br>
   Build attendance form and version-conditional updates with capacity checks. Add summaries to guest list and dashboard.<br>
   **Verify** — Race edits, lower capacity mid-request and verify conflict recovery, counts and rate-check order.<br>
   **Commit** — `feat(rsvp): collect attendance and summarize responses`

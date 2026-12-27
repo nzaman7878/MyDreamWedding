@@ -65,7 +65,7 @@ describe("DashboardPage", () => {
         events: 0,
         tasks: { total: 0, completed: 0 },
         guests: 0,
-        rsvps: { pending: 0, attending: 0, notAttending: 0 },
+        rsvps: { pending: 0, attending: 0, notAttending: 0, totalPeopleAttending: 0 },
         totalExpensePaise: 0,
         vendors: 0,
       },

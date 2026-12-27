@@ -19,6 +19,7 @@ describe("InvitationView", () => {
             maxGuests: 4,
             rsvpStatus: "ATTENDING",
             attendingCount: 3,
+            version: 1,
           },
           wedding: {
             brideName: "Meera",
@@ -50,7 +51,6 @@ describe("InvitationView", () => {
     expect(screen.getByText(/13 February 2027 · 7:00 PM – 11:00 PM/)).toBeTruthy();
     expect(screen.getByText("Mor Chowk, City Palace Complex")).toBeTruthy();
     expect(screen.getByText("Attending (3)")).toBeTruthy();
-    expect(screen.getByText("Online RSVP confirmation opens soon.")).toBeTruthy();
   });
 
   test("renders empty events message when no active ceremonies remain", () => {
@@ -62,6 +62,7 @@ describe("InvitationView", () => {
             maxGuests: 1,
             rsvpStatus: "PENDING",
             attendingCount: null,
+            version: 0,
           },
           wedding: {
             brideName: "Meera",

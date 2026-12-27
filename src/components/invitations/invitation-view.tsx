@@ -1,7 +1,11 @@
+"use client";
+
+import { useState } from "react";
 import { Badge } from "@/components/ui";
 import { formatWeddingDate, formatWeddingTime } from "@/lib/format";
 import type { RsvpStatus } from "@/modules/guests/models";
 import type { PublicInvitationData } from "@/modules/invitations/service";
+import { RsvpForm } from "./rsvp-form";
 
 const RSVP_BADGE: Record<RsvpStatus, { label: string; variant: "warning" | "success" | "error" }> = {
   PENDING: { label: "Pending", variant: "warning" },
@@ -11,16 +15,18 @@ const RSVP_BADGE: Record<RsvpStatus, { label: string; variant: "warning" | "succ
 
 export interface InvitationViewProps {
   invitation: PublicInvitationData;
+  token?: string;
 }
 
-export function InvitationView({ invitation }: InvitationViewProps) {
+export function InvitationView({ invitation, token }: InvitationViewProps) {
   const { guest, wedding, events } = invitation;
+  const [currentMaxGuests, setCurrentMaxGuests] = useState(guest.maxGuests);
   const rsvpBadge = RSVP_BADGE[guest.rsvpStatus];
   const weddingDateLabel = formatWeddingDate(wedding.weddingDate, wedding.timeZone);
   const capacityLabel =
-    guest.maxGuests === 1
+    currentMaxGuests === 1
       ? "Reserved for 1 guest"
-      : `Reserved for up to ${guest.maxGuests} guests`;
+      : `Reserved for up to ${currentMaxGuests} guests`;
 
   return (
     <main className="min-h-dvh bg-surface px-base py-xl sm:px-lg sm:py-3xl">
@@ -129,26 +135,31 @@ export function InvitationView({ invitation }: InvitationViewProps) {
             )}
           </section>
 
-          <section
-            aria-labelledby="invitation-rsvp-heading"
-            className="flex flex-col items-center gap-sm rounded-md border border-outline bg-surface p-base text-center"
-          >
-            <h2
-              id="invitation-rsvp-heading"
-              className="text-xs font-medium uppercase leading-4 tracking-[0.14em] text-on-surface-secondary"
+          {token ? (
+            <RsvpForm
+              token={token}
+              initialGuest={guest}
+              onCapacityChange={(nextMax) => setCurrentMaxGuests(nextMax)}
+            />
+          ) : (
+            <section
+              aria-labelledby="invitation-rsvp-heading"
+              className="flex flex-col items-center gap-sm rounded-md border border-outline bg-surface p-base text-center"
             >
-              RSVP Status
-            </h2>
-            <Badge variant={rsvpBadge.variant} dot>
-              {rsvpBadge.label}
-              {guest.rsvpStatus === "ATTENDING" && guest.attendingCount !== null
-                ? ` (${guest.attendingCount})`
-                : ""}
-            </Badge>
-            <p className="text-[13px] leading-5 text-on-surface-secondary">
-              Online RSVP confirmation opens soon.
-            </p>
-          </section>
+              <h2
+                id="invitation-rsvp-heading"
+                className="text-xs font-medium uppercase leading-4 tracking-[0.14em] text-on-surface-secondary"
+              >
+                RSVP Status
+              </h2>
+              <Badge variant={rsvpBadge.variant} dot>
+                {rsvpBadge.label}
+                {guest.rsvpStatus === "ATTENDING" && guest.attendingCount !== null
+                  ? ` (${guest.attendingCount})`
+                  : ""}
+              </Badge>
+            </section>
+          )}
         </div>
 
         <footer className="border-t border-outline bg-surface px-lg py-base text-center">

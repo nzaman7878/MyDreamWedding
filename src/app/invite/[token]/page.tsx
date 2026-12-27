@@ -34,5 +34,5 @@ export default async function GuestInvitePage({ params }: GuestInvitePageProps) 
     return <InvitationUnavailableView message={UNAVAILABLE_INVITATION_MESSAGE} />;
   }
 
-  return <InvitationView invitation={invitation} />;
+  return <InvitationView invitation={invitation} token={token} />;
 }

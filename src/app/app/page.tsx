@@ -230,6 +230,25 @@ export default async function DashboardPage() {
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-base py-sm">
+                <dt className="text-on-surface-secondary">RSVPs Attending</dt>
+                <dd className="font-medium tabular-nums text-on-surface">
+                  {overview.summary.rsvps.attending} ({overview.summary.rsvps.totalPeopleAttending}{" "}
+                  {overview.summary.rsvps.totalPeopleAttending === 1 ? "person" : "people"})
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-base py-sm">
+                <dt className="text-on-surface-secondary">RSVPs Pending</dt>
+                <dd className="font-medium tabular-nums text-on-surface">
+                  {overview.summary.rsvps.pending}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-base py-sm">
+                <dt className="text-on-surface-secondary">Not Attending</dt>
+                <dd className="font-medium tabular-nums text-on-surface">
+                  {overview.summary.rsvps.notAttending}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-base py-sm">
                 <dt className="text-on-surface-secondary">Couple</dt>
                 <dd className="font-medium text-on-surface">
                   {wedding.brideName} &amp; {wedding.groomName}

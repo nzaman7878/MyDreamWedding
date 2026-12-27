@@ -17,7 +17,7 @@ import {
 } from "@/components/ui";
 import type { PagePagination } from "@/server/http/response";
 import type { RsvpStatus } from "@/modules/guests/models";
-import type { GuestSummary } from "@/modules/guests/service";
+import type { GuestSummary, RsvpSummary } from "@/modules/guests/service";
 
 export interface GuestEventOption {
   id: string;
@@ -93,16 +93,19 @@ interface GuestShareState {
 export interface GuestsManagerProps {
   initialGuests: GuestSummary[];
   initialPagination: PagePagination;
+  initialRsvpSummary?: RsvpSummary;
   activeEvents: GuestEventOption[];
 }
 
 export function GuestsManager({
   initialGuests,
   initialPagination,
+  initialRsvpSummary,
   activeEvents,
 }: GuestsManagerProps) {
   const [guests, setGuests] = useState<GuestSummary[]>(initialGuests);
   const [pagination, setPagination] = useState<PagePagination>(initialPagination);
+  const [rsvpSummary, setRsvpSummary] = useState<RsvpSummary | null>(initialRsvpSummary ?? null);
   const [filters, setFilters] = useState<FilterState>(EMPTY_FILTERS);
   const [searchDraft, setSearchDraft] = useState("");
   const [loadingList, setLoadingList] = useState(false);
@@ -120,6 +123,18 @@ export function GuestsManager({
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  async function refreshRsvpSummary() {
+    if (!initialRsvpSummary) return;
+    try {
+      const response = await fetch("/api/guests/rsvp-summary");
+      if (!response.ok) return;
+      const payload = (await response.json()) as { data: RsvpSummary };
+      setRsvpSummary(payload.data);
+    } catch {
+      // Non-blocking summary refresh
+    }
+  }
 
   async function fetchGuests(nextFilters = filters, nextPage = 1) {
     setLoadingList(true);
@@ -244,7 +259,10 @@ export function GuestsManager({
       setStatusMessage(
         editingGuest ? `Updated "${payload.data.name}".` : `Added "${payload.data.name}".`,
       );
-      await fetchGuests(filters, editingGuest ? pagination.page : 1);
+      await Promise.all([
+        fetchGuests(filters, editingGuest ? pagination.page : 1),
+        refreshRsvpSummary(),
+      ]);
     } catch {
       setFormError("Unable to reach the server. Please try again.");
     } finally {
@@ -315,6 +333,7 @@ export function GuestsManager({
       setGuests((prev) => prev.filter((item) => item.id !== guest.id));
       setPagination((prev) => ({ ...prev, total: Math.max(0, prev.total - 1) }));
       setStatusMessage(`Deleted "${guest.name}".`);
+      void refreshRsvpSummary();
     } catch {
       setFormError("Unable to reach the server. Please try again.");
     } finally {
@@ -344,6 +363,54 @@ export function GuestsManager({
 
         <Button onClick={openCreate}>Add Guest</Button>
       </div>
+
+      {rsvpSummary ? (
+        <section
+          aria-label="RSVP summary"
+          className="grid grid-cols-2 gap-sm sm:grid-cols-3 lg:grid-cols-5"
+        >
+          <div className="rounded-md border border-outline bg-surface-elevated p-base">
+            <p className="text-xs font-medium uppercase leading-4 tracking-[0.08em] text-on-surface-secondary">
+              Invitations
+            </p>
+            <p className="mt-xs font-editorial text-2xl font-medium tabular-nums text-on-surface">
+              {rsvpSummary.totalGuests}
+            </p>
+          </div>
+          <div className="rounded-md border border-outline bg-surface-elevated p-base">
+            <p className="text-xs font-medium uppercase leading-4 tracking-[0.08em] text-on-surface-secondary">
+              Attending
+            </p>
+            <p className="mt-xs font-editorial text-2xl font-medium tabular-nums text-success">
+              {rsvpSummary.attendingInvitations}
+            </p>
+          </div>
+          <div className="rounded-md border border-outline bg-surface-elevated p-base">
+            <p className="text-xs font-medium uppercase leading-4 tracking-[0.08em] text-on-surface-secondary">
+              People Attending
+            </p>
+            <p className="mt-xs font-editorial text-2xl font-medium tabular-nums text-primary">
+              {rsvpSummary.totalPeopleAttending}
+            </p>
+          </div>
+          <div className="rounded-md border border-outline bg-surface-elevated p-base">
+            <p className="text-xs font-medium uppercase leading-4 tracking-[0.08em] text-on-surface-secondary">
+              Pending
+            </p>
+            <p className="mt-xs font-editorial text-2xl font-medium tabular-nums text-on-warning-subtle">
+              {rsvpSummary.pendingInvitations}
+            </p>
+          </div>
+          <div className="rounded-md border border-outline bg-surface-elevated p-base">
+            <p className="text-xs font-medium uppercase leading-4 tracking-[0.08em] text-on-surface-secondary">
+              Not Attending
+            </p>
+            <p className="mt-xs font-editorial text-2xl font-medium tabular-nums text-error">
+              {rsvpSummary.notAttendingInvitations}
+            </p>
+          </div>
+        </section>
+      ) : null}
 
       {/* Search & filters */}
       <div className="grid grid-cols-1 gap-base rounded-md border border-outline bg-surface-elevated p-base md:grid-cols-12 md:items-end">

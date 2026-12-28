@@ -112,4 +112,67 @@ describe("PhotosManager", () => {
       expect(screen.getByText("Ready")).toBeTruthy();
     });
   });
+
+  test("confirms photo deletion inline, preserves photo on retryable failure, and removes it on retry", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            error: {
+              code: "EXTERNAL_PROVIDER_ERROR",
+              message: "Unable to delete image from storage right now.",
+            },
+          }),
+          { status: 503, headers: { "Content-Type": "application/json" } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ success: true }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+      );
+
+    render(
+      <PhotosManager
+        initialPhotos={[SAMPLE_PHOTO]}
+        initialPagination={{ nextCursor: null }}
+        events={[{ id: "ev-1", name: "Mehendi", archived: true }]}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "mehendi-01.jpg" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete Photo" }));
+
+    expect(screen.getByRole("region", { name: "Confirm photo deletion" })).toBeTruthy();
+
+    // First Escape cancels confirmation without closing lightbox
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("region", { name: "Confirm photo deletion" })).toBeNull();
+    expect(screen.getByRole("dialog", { name: "mehendi-01.jpg" })).toBeTruthy();
+
+    // Re-open confirmation and trigger retryable storage failure
+    fireEvent.click(screen.getByRole("button", { name: "Delete Photo" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm Delete" }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText("Unable to delete image from storage right now."),
+      ).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Retry Delete" })).toBeTruthy();
+    });
+    expect(screen.getByRole("dialog", { name: "mehendi-01.jpg" })).toBeTruthy();
+
+    // Retry succeeds -> photo removed, lightbox closed, empty state rendered
+    fireEvent.click(screen.getByRole("button", { name: "Retry Delete" }));
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(fetchMock).toHaveBeenNthCalledWith(1, "/api/photos/ph-1", { method: "DELETE" });
+      expect(fetchMock).toHaveBeenNthCalledWith(2, "/api/photos/ph-1", { method: "DELETE" });
+      expect(screen.queryByRole("dialog", { name: "mehendi-01.jpg" })).toBeNull();
+      expect(screen.getByText("No photos in this album yet")).toBeTruthy();
+    });
+  });
 });

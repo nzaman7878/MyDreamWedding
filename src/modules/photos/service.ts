@@ -9,6 +9,7 @@ import { enforceRateLimit } from "@/server/security/rate-limit";
 import {
   SIGNED_URL_TTL_SECONDS,
   createImageKitUploadAuth,
+  deleteImageKitFile,
   moveImageKitFile,
   signImageKitPrivateUrl,
   verifyStagedImageKitUpload,
@@ -431,4 +432,68 @@ export async function getPhotoDownloadLink(
     fileName: photo.originalFilename,
     expiresAt: new Date(now.getTime() + SIGNED_URL_TTL_SECONDS * 1000).toISOString(),
   };
+}
+
+export async function deletePhoto(
+  weddingId: string,
+  photoId: string,
+  now = new Date(),
+): Promise<void> {
+  await connectDB();
+  const Photo = getPhotoModel();
+  const weddingObjectId = new Types.ObjectId(weddingId);
+  const photoObjectId = new Types.ObjectId(photoId);
+
+  const photo = await Photo.findOne({ _id: photoObjectId, weddingId: weddingObjectId })
+    .select("status imagekitFileId")
+    .lean();
+
+  if (!photo) {
+    throw notFoundError("Photo was not found.");
+  }
+
+  // Already tombstoned: treat repeat deletes as idempotent.
+  if (photo.status === "DELETED") {
+    return;
+  }
+
+  // Delete from ImageKit BEFORE updating metadata so storage failures preserve the record
+  // and remain cleanly retryable (ImageKit 404 is treated as already removed).
+  if (photo.imagekitFileId) {
+    await deleteImageKitFile(photo.imagekitFileId);
+  }
+
+  // Retain a DELETED tombstone (never physically remove) so late confirmations cannot resurrect it.
+  // Match imagekitFileId to avoid tombstoning if a concurrent confirmation attached a new file mid-delete.
+  const tombstoned = await Photo.findOneAndUpdate(
+    {
+      _id: photoObjectId,
+      weddingId: weddingObjectId,
+      status: { $ne: "DELETED" as const },
+      imagekitFileId: photo.imagekitFileId,
+    },
+    {
+      $set: {
+        status: "DELETED" as const,
+        deletedAt: now,
+      },
+    },
+    { returnDocument: "after" },
+  ).lean();
+
+  if (!tombstoned) {
+    const latest = await Photo.findOne({ _id: photoObjectId, weddingId: weddingObjectId })
+      .select("status imagekitFileId")
+      .lean();
+    if (!latest) {
+      throw notFoundError("Photo was not found.");
+    }
+    if (latest.status === "DELETED") {
+      return;
+    }
+    if (latest.imagekitFileId && latest.imagekitFileId !== photo.imagekitFileId) {
+      throw conflictError("This photo finished uploading concurrently. Please retry deleting it.");
+    }
+    throw conflictError("This photo changed concurrently. Please try again.");
+  }
 }

@@ -60,18 +60,46 @@ export function PhotosManager({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const activeEvents = events.filter((e) => !e.archived);
   const activeLightboxPhoto = lightboxIndex !== null ? photos[lightboxIndex] ?? null : null;
+
+  function closeLightbox() {
+    setLightboxIndex(null);
+    setConfirmDeleteId(null);
+    setDeleteError(null);
+  }
+
+  function stepLightbox(delta: number) {
+    setConfirmDeleteId(null);
+    setDeleteError(null);
+    setLightboxIndex((prev) => {
+      if (prev === null) return null;
+      const next = prev + delta;
+      if (next < 0 || next >= photos.length) return prev;
+      return next;
+    });
+  }
 
   useEffect(() => {
     if (lightboxIndex === null) return;
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
-        setLightboxIndex(null);
-      } else if (event.key === "ArrowLeft") {
+        if (confirmDeleteId !== null) {
+          if (deletingId === null) {
+            setConfirmDeleteId(null);
+            setDeleteError(null);
+          }
+        } else {
+          setLightboxIndex(null);
+          setDeleteError(null);
+        }
+      } else if (event.key === "ArrowLeft" && confirmDeleteId === null) {
         setLightboxIndex((prev) => (prev !== null && prev > 0 ? prev - 1 : prev));
-      } else if (event.key === "ArrowRight") {
+      } else if (event.key === "ArrowRight" && confirmDeleteId === null) {
         setLightboxIndex((prev) =>
           prev !== null && prev < photos.length - 1 ? prev + 1 : prev,
         );
@@ -79,7 +107,7 @@ export function PhotosManager({
     }
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [lightboxIndex, photos.length]);
+  }, [lightboxIndex, photos.length, confirmDeleteId, deletingId]);
 
   async function fetchPhotos(filterValue: string, cursor?: string | null) {
     const isLoadMore = Boolean(cursor);
@@ -110,7 +138,7 @@ export function PhotosManager({
       } else {
         setPhotos(payload.data);
         setActiveFilter(filterValue);
-        setLightboxIndex(null);
+        closeLightbox();
       }
       setNextCursor(payload.pagination.nextCursor);
     } catch {
@@ -265,6 +293,40 @@ export function PhotosManager({
       setErrorMessage("Unable to prepare download link.");
     } finally {
       setDownloadingId(null);
+    }
+  }
+
+  async function handleConfirmDelete(photo: PhotoAlbumItem) {
+    setDeletingId(photo.id);
+    setDeleteError(null);
+    try {
+      const response = await fetch(`/api/photos/${photo.id}`, {
+        method: "DELETE",
+      });
+      if (!response.ok) {
+        const payload = (await response.json().catch(() => null)) as ErrorPayload | null;
+        setDeleteError(
+          payload?.error?.message ?? "Unable to delete this photo right now. Please try again.",
+        );
+        return;
+      }
+
+      const remaining = photos.filter((item) => item.id !== photo.id);
+      setPhotos(remaining);
+      setConfirmDeleteId(null);
+      setDeleteError(null);
+      if (remaining.length === 0) {
+        setLightboxIndex(null);
+      } else {
+        setLightboxIndex((prev) => {
+          if (prev === null) return null;
+          return Math.min(prev, remaining.length - 1);
+        });
+      }
+    } catch {
+      setDeleteError("Unable to reach the server. Please retry deleting this photo.");
+    } finally {
+      setDeletingId(null);
     }
   }
 
@@ -464,16 +526,74 @@ export function PhotosManager({
                 <Button
                   variant="outline"
                   size="sm"
+                  disabled={deletingId !== null}
                   isLoading={downloadingId === activeLightboxPhoto.id}
                   onClick={() => void handleDownload(activeLightboxPhoto)}
                 >
                   Download
                 </Button>
-                <Button variant="ghost" size="sm" onClick={() => setLightboxIndex(null)}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={deletingId !== null}
+                  className="border-error/40 text-error hover:border-error hover:bg-error-subtle hover:text-on-error-subtle"
+                  onClick={() => {
+                    setConfirmDeleteId(activeLightboxPhoto.id);
+                    setDeleteError(null);
+                  }}
+                >
+                  Delete Photo
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={deletingId !== null}
+                  onClick={closeLightbox}
+                >
                   Close
                 </Button>
               </div>
             </div>
+
+            {confirmDeleteId === activeLightboxPhoto.id ? (
+              <div
+                role="region"
+                aria-label="Confirm photo deletion"
+                className="flex flex-wrap items-center justify-between gap-sm border-b border-error/30 bg-error-subtle px-base py-sm"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium text-on-error-subtle">
+                    Delete this photo permanently? It will be removed from storage and cannot be restored.
+                  </p>
+                  {deleteError ? (
+                    <p role="alert" className="mt-xs text-[13px] font-medium text-error">
+                      {deleteError}
+                    </p>
+                  ) : null}
+                </div>
+                <div className="flex flex-wrap items-center gap-xs">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={deletingId === activeLightboxPhoto.id}
+                    onClick={() => {
+                      setConfirmDeleteId(null);
+                      setDeleteError(null);
+                    }}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    isLoading={deletingId === activeLightboxPhoto.id}
+                    onClick={() => void handleConfirmDelete(activeLightboxPhoto)}
+                  >
+                    {deleteError ? "Retry Delete" : "Confirm Delete"}
+                  </Button>
+                </div>
+              </div>
+            ) : null}
 
             <div className="flex flex-1 items-center justify-center overflow-auto bg-[#1B1D1A] p-base">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -488,8 +608,8 @@ export function PhotosManager({
               <Button
                 variant="outline"
                 size="sm"
-                disabled={lightboxIndex <= 0}
-                onClick={() => setLightboxIndex((prev) => (prev !== null ? prev - 1 : null))}
+                disabled={lightboxIndex <= 0 || deletingId !== null}
+                onClick={() => stepLightbox(-1)}
               >
                 Previous
               </Button>
@@ -499,8 +619,8 @@ export function PhotosManager({
               <Button
                 variant="outline"
                 size="sm"
-                disabled={lightboxIndex >= photos.length - 1}
-                onClick={() => setLightboxIndex((prev) => (prev !== null ? prev + 1 : null))}
+                disabled={lightboxIndex >= photos.length - 1 || deletingId !== null}
+                onClick={() => stepLightbox(1)}
               >
                 Next
               </Button>

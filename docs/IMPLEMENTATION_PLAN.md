@@ -197,7 +197,7 @@ Use **Phase 01** through **Phase 41** for day-to-day work. The original PRD stag
   **Verify** — Test equal timestamps, changed filters, archived albums, file failures and download disposition.<br>
   **Commit** — `feat(photos): browse upload and download private albums`
 
-- [ ] **Phase 34 — Photo removal**<br>
+- [x] **Phase 34 — Photo removal**<br>
   Add removal confirmation, R2 deletion, retryable errors and metadata tombstones.<br>
   **Verify** — Check storage failure preserves metadata, foreign deletes fail and late confirmation cannot restore a photo.<br>
   **Commit** — `feat(photos): delete stored photos and retain tombstones`

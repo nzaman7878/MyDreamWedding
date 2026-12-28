@@ -72,6 +72,7 @@ export function SignupForm({ nextPath, defaultEmail = "" }: SignupFormProps = {}
       </div>
 
       <form
+        method="post"
         onSubmit={handleSubmit}
         noValidate
         className="flex flex-col gap-5 rounded-md border border-outline bg-surface-elevated p-5 sm:p-lg [&_input]:h-12 [&_input]:text-base sm:[&_input]:text-sm [&_label]:text-sm [&_label]:leading-5"

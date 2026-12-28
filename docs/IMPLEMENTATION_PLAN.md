@@ -165,7 +165,7 @@ Use **Phase 01** through **Phase 41** for day-to-day work. The original PRD stag
 
 ### Milestone 5 — Website and livestream
 
-- [ ] **Phase 28 — Website publishing**<br>
+- [x] **Phase 28 — Website publishing**<br>
   Add website settings, slug uniqueness, publish controls, preview and public page with Classic, Minimal and Modern renderers.<br>
   **Verify** — Test slug collision, all themes, unpublish, public field allowlist and archived event exclusion.<br>
   **Commit** — `feat(website): publish themed wedding pages`

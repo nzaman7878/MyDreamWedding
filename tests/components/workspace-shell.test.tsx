@@ -52,6 +52,7 @@ describe("WorkspaceShell", () => {
       "/app/guests",
       "/app/vendors",
       "/app/expenses",
+      "/app/website",
       "/app/settings/wedding",
       "/app/settings/members",
     ]);
@@ -83,6 +84,7 @@ describe("WorkspaceShell", () => {
       "/app/guests",
       "/app/vendors",
       "/app/expenses",
+      "/app/website",
       "/app/settings/wedding",
       "/app/settings/members",
     ]);

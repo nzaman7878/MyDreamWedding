@@ -29,6 +29,7 @@ const NAV_ITEMS: readonly NavItem[] = [
   { href: "/app/guests", label: "Guests", section: "Workspace" },
   { href: "/app/vendors", label: "Vendors", section: "Workspace" },
   { href: "/app/expenses", label: "Expenses", section: "Workspace" },
+  { href: "/app/website", label: "Website", section: "Workspace" },
   { href: "/app/settings/wedding", label: "Wedding Details", section: "Settings" },
   { href: "/app/settings/members", label: "Wedding Members", section: "Settings" },
 ];
@@ -82,6 +83,14 @@ function NavIcon({ href }: { href: string }) {
     return (
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" aria-hidden="true" className="shrink-0">
         <path d="M6 4h12M6 8h12M14 4c0 3-2.5 5-6 5l7 11" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  if (href === "/app/website") {
+    return (
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" aria-hidden="true" className="shrink-0">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18" strokeLinecap="round" />
       </svg>
     );
   }

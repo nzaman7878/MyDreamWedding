@@ -143,7 +143,7 @@ Use **Phase 01** through **Phase 41** for day-to-day work. The original PRD stag
 
 ### Milestone 4 — Vendors and expenses
 
-- [ ] **Phase 24 — My Vendors**<br>
+- [x] **Phase 24 — My Vendors**<br>
   Build manual vendor directory, category filters, contacts, editing and archive actions before linking expenses.<br>
   **Verify** — Test archived visibility, pagination and cross-wedding updates.<br>
   **Commit** — `feat(vendors): manage booked wedding vendors`

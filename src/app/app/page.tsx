@@ -249,6 +249,12 @@ export default async function DashboardPage() {
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-base py-sm">
+                <dt className="text-on-surface-secondary">Vendors</dt>
+                <dd className="font-medium tabular-nums text-on-surface">
+                  {overview.summary.vendors}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-base py-sm">
                 <dt className="text-on-surface-secondary">Couple</dt>
                 <dd className="font-medium text-on-surface">
                   {wedding.brideName} &amp; {wedding.groomName}

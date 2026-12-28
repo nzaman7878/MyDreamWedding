@@ -13,6 +13,7 @@ import {
 } from "./models";
 import {
   type CreateExpenseInput,
+  type ExpenseSummaryQuery,
   type ListExpensesQuery,
   type UpdateExpenseInput,
 } from "./schemas";
@@ -165,14 +166,10 @@ async function hydrateExpenses(
   });
 }
 
-export async function listExpenses(
-  weddingId: string,
-  query: ListExpensesQuery,
-): Promise<{ data: ExpenseSummary[]; pagination: PagePagination }> {
-  await connectDB();
-  const Expense = getExpenseModel();
-  const weddingObjectId = new Types.ObjectId(weddingId);
-
+function buildExpenseFilter(
+  weddingObjectId: Types.ObjectId,
+  query: ExpenseSummaryQuery,
+): Record<string, unknown> {
   const filter: Record<string, unknown> = { weddingId: weddingObjectId };
   if (query.category) filter.category = query.category;
   if (query.eventId) filter.eventId = new Types.ObjectId(query.eventId);
@@ -183,6 +180,17 @@ export async function listExpenses(
     if (query.to) dateFilter.$lte = dateOnlyEndOfDayUtc(query.to);
     filter.expenseDate = dateFilter;
   }
+  return filter;
+}
+
+export async function listExpenses(
+  weddingId: string,
+  query: ListExpensesQuery,
+): Promise<{ data: ExpenseSummary[]; pagination: PagePagination }> {
+  await connectDB();
+  const Expense = getExpenseModel();
+  const weddingObjectId = new Types.ObjectId(weddingId);
+  const filter = buildExpenseFilter(weddingObjectId, query);
 
   const skip = getPageSkip(query.page, query.limit);
   const [total, docs] = await Promise.all([
@@ -327,4 +335,52 @@ export async function deleteExpense(weddingId: string, expenseId: string): Promi
   if (!deleted) {
     throw notFoundError("Expense was not found.");
   }
+}
+
+export interface ExpenseCategoryTotal {
+  category: ExpenseCategory;
+  amountPaise: number;
+}
+
+export interface ExpenseSummaryReport {
+  totalExpensePaise: number;
+  currency: "INR";
+  byCategory: ExpenseCategoryTotal[];
+}
+
+export async function getExpenseSummary(
+  weddingId: string,
+  query: ExpenseSummaryQuery = {},
+): Promise<ExpenseSummaryReport> {
+  await connectDB();
+  const Expense = getExpenseModel();
+  const filter = buildExpenseFilter(new Types.ObjectId(weddingId), query);
+
+  const rows = await Expense.aggregate<{ _id: ExpenseCategory; amountPaise: number }>([
+    { $match: filter },
+    { $group: { _id: "$category", amountPaise: { $sum: "$amountPaise" } } },
+    { $sort: { amountPaise: -1, _id: 1 } },
+  ]);
+
+  const byCategory: ExpenseCategoryTotal[] = rows.map((row) => ({
+    category: row._id,
+    amountPaise: row.amountPaise,
+  }));
+  const totalExpensePaise = byCategory.reduce((sum, item) => sum + item.amountPaise, 0);
+
+  return {
+    totalExpensePaise,
+    currency: "INR",
+    byCategory,
+  };
+}
+
+export async function getTotalExpensePaiseForDashboard(weddingId: string): Promise<number> {
+  await connectDB();
+  const Expense = getExpenseModel();
+  const [row] = await Expense.aggregate<{ totalExpensePaise: number }>([
+    { $match: { weddingId: new Types.ObjectId(weddingId) } },
+    { $group: { _id: null, totalExpensePaise: { $sum: "$amountPaise" } } },
+  ]);
+  return row?.totalExpensePaise ?? 0;
 }

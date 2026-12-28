@@ -102,4 +102,30 @@ describe("ExpensesManager", () => {
       category: "PHOTOGRAPHY",
     });
   });
+
+  test("renders Indian-grouped total and category breakdown summary", () => {
+    render(
+      <ExpensesManager
+        initialExpenses={[SAMPLE_EXPENSE]}
+        initialPagination={{ page: 1, limit: 20, total: 1, totalPages: 1 }}
+        initialSummary={{
+          totalExpensePaise: 174_250_000,
+          currency: "INR",
+          byCategory: [
+            { category: "VENUE", amountPaise: 100_000_000 },
+            { category: "CATERING", amountPaise: 74_250_000 },
+          ],
+        }}
+        activeEvents={[]}
+        activeVendors={[]}
+        defaultDate="2026-09-01"
+      />,
+    );
+
+    expect(screen.getByText("₹17,42,500")).toBeTruthy();
+    expect(screen.getByText("₹10,00,000")).toBeTruthy();
+    expect(screen.getByText("(57%)")).toBeTruthy();
+    expect(screen.getByText("₹7,42,500")).toBeTruthy();
+    expect(screen.getByText("(43%)")).toBeTruthy();
+  });
 });

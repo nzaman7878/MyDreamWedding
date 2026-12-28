@@ -1,4 +1,5 @@
 import "server-only";
+import { getTotalExpensePaiseForDashboard } from "@/modules/expenses/service";
 import { getUpcomingEventsForDashboard } from "@/modules/events/service";
 import { getRsvpSummary } from "@/modules/guests/service";
 import { getTaskStatsForDashboard } from "@/modules/tasks/service";
@@ -89,16 +90,17 @@ export async function getDashboardOverview(
   weddingId: string,
   now = new Date(),
 ): Promise<DashboardOverview> {
-  const [wedding, eventStats, taskStats, rsvpSummary, vendorCount] = await Promise.all([
-    getWeddingById(weddingId),
-    getUpcomingEventsForDashboard(weddingId, now),
-    getTaskStatsForDashboard(weddingId),
-    getRsvpSummary(weddingId),
-    getVendorCountForDashboard(weddingId),
-  ]);
+  const [wedding, eventStats, taskStats, rsvpSummary, vendorCount, totalExpensePaise] =
+    await Promise.all([
+      getWeddingById(weddingId),
+      getUpcomingEventsForDashboard(weddingId, now),
+      getTaskStatsForDashboard(weddingId),
+      getRsvpSummary(weddingId),
+      getVendorCountForDashboard(weddingId),
+      getTotalExpensePaiseForDashboard(weddingId),
+    ]);
   const daysRemaining = computeDaysRemaining(wedding.weddingDate, wedding.timeZone, now);
 
-  // Additional module summaries (expenses) plug in as Phases 25–26 land.
   return {
     wedding: {
       id: wedding.id,
@@ -127,7 +129,7 @@ export async function getDashboardOverview(
         notAttending: rsvpSummary.notAttendingInvitations,
         totalPeopleAttending: rsvpSummary.totalPeopleAttending,
       },
-      totalExpensePaise: 0,
+      totalExpensePaise,
       vendors: vendorCount,
     },
     upcomingEvents: eventStats.upcoming,

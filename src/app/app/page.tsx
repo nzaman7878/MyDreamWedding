@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Badge, Card, CardDescription, CardHeader, CardTitle, EmptyState } from "@/components/ui";
-import { formatWeddingDate, formatWeddingDateTime } from "@/lib/format";
+import { formatINR, formatWeddingDate, formatWeddingDateTime } from "@/lib/format";
 import { isTaskOverdue } from "@/modules/tasks/overdue";
 import type { TaskStatus } from "@/modules/tasks/models";
 import { getDashboardOverview } from "@/modules/wedding/dashboard";
@@ -252,6 +252,12 @@ export default async function DashboardPage() {
                 <dt className="text-on-surface-secondary">Vendors</dt>
                 <dd className="font-medium tabular-nums text-on-surface">
                   {overview.summary.vendors}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-base py-sm">
+                <dt className="text-on-surface-secondary">Total Expenses</dt>
+                <dd className="font-medium tabular-nums text-on-surface">
+                  {formatINR(overview.summary.totalExpensePaise)}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-base py-sm">

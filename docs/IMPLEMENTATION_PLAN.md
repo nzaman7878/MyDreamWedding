@@ -153,7 +153,7 @@ Use **Phase 01** through **Phase 41** for day-to-day work. The original PRD stag
   **Verify** — Test fractional rupees, invalid precision, foreign references and retained history after vendor archive.<br>
   **Commit** — `feat(expenses): record expenses against events and vendors`
 
-- [ ] **Phase 26 — Expense reporting**<br>
+- [x] **Phase 26 — Expense reporting**<br>
   Implement summary aggregation, category breakdown and dashboard totals with Indian number grouping.<br>
   **Verify** — Reconcile totals with fixtures after edits, deletion and filters across two weddings.<br>
   **Commit** — `feat(expenses): summarize spending by category`

@@ -18,7 +18,7 @@ import {
 import { formatINR, formatWeddingDate } from "@/lib/format";
 import { formatPaiseForInput, parseRupeesToPaise } from "@/lib/money";
 import type { ExpenseCategory } from "@/modules/expenses/models";
-import type { ExpenseSummary } from "@/modules/expenses/service";
+import type { ExpenseSummary, ExpenseSummaryReport } from "@/modules/expenses/service";
 import type { PagePagination } from "@/server/http/response";
 
 export interface ExpenseOption {
@@ -91,21 +91,27 @@ function createEmptyForm(defaultDate: string): ExpenseFormState {
   };
 }
 
-function buildExpensesQueryString(filters: FilterState, page: number, limit: number) {
+function buildFilterParams(filters: FilterState): URLSearchParams {
   const params = new URLSearchParams();
-  params.set("page", String(page));
-  params.set("limit", String(limit));
   if (filters.category) params.set("category", filters.category);
   if (filters.eventId) params.set("eventId", filters.eventId);
   if (filters.vendorId) params.set("vendorId", filters.vendorId);
   if (filters.from) params.set("from", filters.from);
   if (filters.to) params.set("to", filters.to);
+  return params;
+}
+
+function buildExpensesQueryString(filters: FilterState, page: number, limit: number) {
+  const params = buildFilterParams(filters);
+  params.set("page", String(page));
+  params.set("limit", String(limit));
   return params.toString();
 }
 
 export interface ExpensesManagerProps {
   initialExpenses: ExpenseSummary[];
   initialPagination: PagePagination;
+  initialSummary?: ExpenseSummaryReport;
   activeEvents: ExpenseOption[];
   activeVendors: ExpenseOption[];
   defaultDate: string;
@@ -114,12 +120,14 @@ export interface ExpensesManagerProps {
 export function ExpensesManager({
   initialExpenses,
   initialPagination,
+  initialSummary,
   activeEvents,
   activeVendors,
   defaultDate,
 }: ExpensesManagerProps) {
   const [expenses, setExpenses] = useState<ExpenseSummary[]>(initialExpenses);
   const [pagination, setPagination] = useState<PagePagination>(initialPagination);
+  const [summary, setSummary] = useState<ExpenseSummaryReport | null>(initialSummary ?? null);
   const [filters, setFilters] = useState<FilterState>(EMPTY_FILTERS);
   const [loadingList, setLoadingList] = useState(false);
 
@@ -132,6 +140,19 @@ export function ExpensesManager({
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  async function refreshSummary(nextFilters = filters) {
+    if (!initialSummary) return;
+    try {
+      const qs = buildFilterParams(nextFilters).toString();
+      const response = await fetch(qs ? `/api/expenses/summary?${qs}` : "/api/expenses/summary");
+      if (!response.ok) return;
+      const payload = (await response.json()) as { data: ExpenseSummaryReport };
+      setSummary(payload.data);
+    } catch {
+      // Non-blocking summary refresh
+    }
+  }
 
   async function fetchExpenses(nextFilters = filters, nextPage = 1) {
     setLoadingList(true);
@@ -151,6 +172,7 @@ export function ExpensesManager({
       setExpenses(payload.data);
       setPagination(payload.pagination);
       setFilters(nextFilters);
+      void refreshSummary(nextFilters);
     } catch {
       setFormError("Unable to reach the server. Please try again.");
     } finally {
@@ -316,6 +338,68 @@ export function ExpensesManager({
 
         <Button onClick={openCreate}>Add Expense</Button>
       </div>
+
+      {summary ? (
+        <section
+          aria-label="Expense summary"
+          className="grid grid-cols-1 gap-base rounded-md border border-outline bg-surface-elevated p-lg lg:grid-cols-12"
+        >
+          <div className="flex flex-col justify-center gap-xs lg:col-span-4 lg:border-r lg:border-outline lg:pr-lg">
+            <p className="text-xs font-medium uppercase leading-4 tracking-[0.12em] text-on-surface-secondary">
+              {hasActiveFilters() ? "Filtered Spending" : "Total Wedding Expense"}
+            </p>
+            <p className="font-editorial text-[34px] font-medium leading-[40px] lining-nums tabular-nums text-primary">
+              {formatINR(summary.totalExpensePaise)}
+            </p>
+            <p className="text-[13px] text-on-surface-secondary">
+              Across {summary.byCategory.length}{" "}
+              {summary.byCategory.length === 1 ? "category" : "categories"}
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-sm lg:col-span-8">
+            <p className="text-xs font-medium uppercase leading-4 tracking-[0.12em] text-on-surface-secondary">
+              Breakdown by Category
+            </p>
+            {summary.byCategory.length === 0 ? (
+              <p className="text-sm text-on-surface-secondary">
+                No spending recorded for the current selection.
+              </p>
+            ) : (
+              <ul className="flex flex-col gap-sm">
+                {summary.byCategory.map((item) => {
+                  const pct =
+                    summary.totalExpensePaise > 0
+                      ? Math.round((item.amountPaise / summary.totalExpensePaise) * 100)
+                      : 0;
+                  return (
+                    <li key={item.category} className="flex flex-col gap-1">
+                      <div className="flex items-center justify-between gap-base text-sm">
+                        <span className="font-medium text-on-surface">
+                          {CATEGORY_LABELS[item.category]}
+                        </span>
+                        <span className="tabular-nums text-on-surface">
+                          {formatINR(item.amountPaise)}{" "}
+                          <span className="text-[12px] text-on-surface-secondary">({pct}%)</span>
+                        </span>
+                      </div>
+                      <div
+                        aria-hidden="true"
+                        className="h-1.5 w-full overflow-hidden rounded-full bg-surface-muted"
+                      >
+                        <div
+                          className="h-full rounded-full bg-primary"
+                          style={{ width: `${Math.min(100, Math.max(0, pct))}%` }}
+                        />
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        </section>
+      ) : null}
 
       {/* Filters */}
       <div className="grid grid-cols-1 gap-base rounded-md border border-outline bg-surface-elevated p-base sm:grid-cols-2 lg:grid-cols-5">

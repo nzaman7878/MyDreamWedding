@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ExpensesManager } from "@/components/expenses/expenses-manager";
 import { listEvents } from "@/modules/events/service";
-import { listExpenses } from "@/modules/expenses/service";
+import { getExpenseSummary, listExpenses } from "@/modules/expenses/service";
 import { listVendors } from "@/modules/vendors/service";
 import { getServerWorkspaceContext } from "@/modules/wedding/server";
 
@@ -34,16 +34,18 @@ export default async function ExpensesPage() {
     redirect("/onboarding/create-wedding");
   }
 
-  const [events, vendorList, expenseList] = await Promise.all([
+  const [events, vendorList, expenseList, expenseSummary] = await Promise.all([
     listEvents(workspace.context.weddingId, { includeArchived: false }),
     listVendors(workspace.context.weddingId, { page: 1, limit: 100, includeArchived: false }),
     listExpenses(workspace.context.weddingId, { page: 1, limit: 20 }),
+    getExpenseSummary(workspace.context.weddingId),
   ]);
 
   return (
     <ExpensesManager
       initialExpenses={expenseList.data}
       initialPagination={expenseList.pagination}
+      initialSummary={expenseSummary}
       activeEvents={events.map((e) => ({ id: e.id, name: e.name }))}
       activeVendors={vendorList.data.map((v) => ({ id: v.id, name: v.name }))}
       defaultDate={todayInTimeZone("Asia/Kolkata")}

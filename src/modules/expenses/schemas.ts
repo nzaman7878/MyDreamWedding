@@ -115,6 +115,24 @@ export const updateExpenseSchema = z
     { message: "Provide at least one field to update" },
   );
 
+const dateRangeRefinement = (data: { from?: string; to?: string }) => {
+  if (data.from && data.to) return data.from <= data.to;
+  return true;
+};
+
+export const expenseSummaryQuerySchema = z
+  .object({
+    category: z.enum(EXPENSE_CATEGORIES).optional(),
+    eventId: objectIdSchema.optional(),
+    vendorId: objectIdSchema.optional(),
+    from: dateOnlySchema.optional(),
+    to: dateOnlySchema.optional(),
+  })
+  .refine(dateRangeRefinement, {
+    path: ["to"],
+    message: "End date must be on or after start date",
+  });
+
 export const listExpensesQuerySchema = z
   .object({
     page: positiveInt("Page", 1, 100_000),
@@ -125,14 +143,12 @@ export const listExpensesQuerySchema = z
     from: dateOnlySchema.optional(),
     to: dateOnlySchema.optional(),
   })
-  .refine(
-    (data) => {
-      if (data.from && data.to) return data.from <= data.to;
-      return true;
-    },
-    { path: ["to"], message: "End date must be on or after start date" },
-  );
+  .refine(dateRangeRefinement, {
+    path: ["to"],
+    message: "End date must be on or after start date",
+  });
 
 export type CreateExpenseInput = z.output<typeof createExpenseSchema>;
 export type UpdateExpenseInput = z.output<typeof updateExpenseSchema>;
+export type ExpenseSummaryQuery = z.output<typeof expenseSummaryQuerySchema>;
 export type ListExpensesQuery = z.output<typeof listExpensesQuerySchema>;

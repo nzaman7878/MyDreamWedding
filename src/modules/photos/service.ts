@@ -1,0 +1,246 @@
+import "server-only";
+import { Types } from "mongoose";
+import { getEventModel } from "@/modules/events/models";
+import { type WorkspaceContext } from "@/modules/wedding/access";
+import { connectDB } from "@/server/db/mongoose";
+import { conflictError, notFoundError, validationError } from "@/server/http/errors";
+import { enforceRateLimit } from "@/server/security/rate-limit";
+import {
+  createImageKitUploadAuth,
+  moveImageKitFile,
+  signImageKitPrivateUrl,
+  verifyStagedImageKitUpload,
+} from "@/server/storage/imagekit";
+import { type PhotoDocument, getPhotoModel } from "./models";
+import {
+  type ConfirmPhotoUploadInput,
+  type IssuePhotoUploadInput,
+} from "./schemas";
+
+export const MEMBER_PHOTO_UPLOAD_LIMIT = 120;
+export const WEDDING_PHOTO_UPLOAD_LIMIT = 600;
+export const PHOTO_QUOTA_WINDOW_MS = 15 * 60 * 1000;
+export const PHOTO_CONFIRM_GRACE_MS = 24 * 60 * 60 * 1000; // 24h post-expiry grace window
+
+export interface IssuedPhotoUpload {
+  photoId: string;
+  publicKey: string;
+  uploadUrl: string;
+  token: string;
+  expire: number;
+  signature: string;
+  folder: string;
+  fileName: string;
+  isPrivateFile: true;
+  expiresAt: string;
+}
+
+export interface ConfirmedPhotoSummary {
+  id: string;
+  status: "READY";
+  eventId: string | null;
+  originalFilename: string;
+  contentType: string;
+  sizeBytes: number;
+  width: number | null;
+  height: number | null;
+  url: string;
+  confirmedAt: string;
+}
+
+function getParentFolder(filePath: string): string {
+  const index = filePath.lastIndexOf("/");
+  return index > 0 ? filePath.slice(0, index) : "/";
+}
+
+function sanitizeFilename(raw: string): string {
+  // Strip path separators and control characters so metadata stays clean for display/download.
+  const base = raw.split(/[/\\]/).pop() ?? raw;
+  return base.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 200) || "photo.jpg";
+}
+
+function toConfirmedPhotoSummary(doc: PhotoDocument): ConfirmedPhotoSummary {
+  return {
+    id: doc._id.toString(),
+    status: "READY",
+    eventId: doc.eventId ? doc.eventId.toString() : null,
+    originalFilename: doc.originalFilename,
+    contentType: doc.contentType,
+    sizeBytes: doc.sizeBytes,
+    width: doc.width,
+    height: doc.height,
+    url: signImageKitPrivateUrl({
+      filePath: doc.objectKey,
+      transformation: "w-1200,q-82",
+    }),
+    confirmedAt: (doc.confirmedAt ?? doc.updatedAt).toISOString(),
+  };
+}
+
+export async function issueMemberPhotoUpload(
+  context: Pick<WorkspaceContext, "weddingId" | "membershipId">,
+  input: IssuePhotoUploadInput,
+  now = new Date(),
+): Promise<IssuedPhotoUpload> {
+  await connectDB();
+  const weddingObjectId = new Types.ObjectId(context.weddingId);
+  let eventObjectId: Types.ObjectId | null = null;
+
+  if (input.eventId) {
+    const Event = getEventModel();
+    eventObjectId = new Types.ObjectId(input.eventId);
+    const activeEvent = await Event.exists({
+      _id: eventObjectId,
+      weddingId: weddingObjectId,
+      archivedAt: null,
+    });
+    if (!activeEvent) {
+      throw validationError("Invalid event selected", {
+        eventId: "Select an active event from this wedding",
+      });
+    }
+  }
+
+  // Enforce member quota first, then wedding quota.
+  await enforceRateLimit(
+    {
+      scope: "photos:upload:member",
+      key: context.membershipId,
+      limit: MEMBER_PHOTO_UPLOAD_LIMIT,
+      windowMs: PHOTO_QUOTA_WINDOW_MS,
+      now,
+    },
+    "You have reached the temporary upload limit. Please try again in a few minutes.",
+  );
+  await enforceRateLimit(
+    {
+      scope: "photos:upload:wedding",
+      key: context.weddingId,
+      limit: WEDDING_PHOTO_UPLOAD_LIMIT,
+      windowMs: PHOTO_QUOTA_WINDOW_MS,
+      now,
+    },
+    "This wedding workspace has reached its temporary upload limit. Please try again shortly.",
+  );
+
+  const auth = createImageKitUploadAuth({
+    weddingId: context.weddingId,
+    scope: "photos",
+    mimeType: input.contentType,
+    sizeBytes: input.sizeBytes,
+    now,
+  });
+
+  // Independent final path preserves the staged filename after ImageKit /v1/files/move.
+  const reservedObjectKey = `${auth.finalFolder}/${auth.fileName}`;
+  const Photo = getPhotoModel();
+  const created = await Photo.create({
+    weddingId: weddingObjectId,
+    eventId: eventObjectId,
+    uploadedByType: "MEMBER",
+    uploadedByMembershipId: new Types.ObjectId(context.membershipId),
+    uploadedByName: null,
+    originalFilename: sanitizeFilename(input.originalFilename),
+    contentType: input.contentType,
+    sizeBytes: input.sizeBytes,
+    uploadKey: auth.stagingPath,
+    objectKey: reservedObjectKey,
+    imagekitFileId: null,
+    width: null,
+    height: null,
+    status: "PENDING",
+    uploadExpiresAt: new Date(auth.expiresAt),
+    confirmedAt: null,
+    deletedAt: null,
+  });
+
+  return {
+    photoId: created._id.toString(),
+    publicKey: auth.publicKey,
+    uploadUrl: auth.uploadUrl,
+    token: auth.token,
+    expire: auth.expire,
+    signature: auth.signature,
+    folder: auth.folder,
+    fileName: auth.fileName,
+    isPrivateFile: true,
+    expiresAt: auth.expiresAt,
+  };
+}
+
+export async function confirmMemberPhotoUpload(
+  weddingId: string,
+  input: ConfirmPhotoUploadInput,
+  now = new Date(),
+): Promise<ConfirmedPhotoSummary> {
+  await connectDB();
+  const Photo = getPhotoModel();
+  const weddingObjectId = new Types.ObjectId(weddingId);
+  const photoObjectId = new Types.ObjectId(input.photoId);
+
+  const photo = await Photo.findOne({ _id: photoObjectId, weddingId: weddingObjectId }).lean();
+  if (!photo) {
+    throw notFoundError("Photo upload record was not found.");
+  }
+
+  // Tombstone protection: late confirmation can never resurrect a deleted photo.
+  if (photo.status === "DELETED") {
+    throw conflictError("This photo has been deleted and cannot be restored.");
+  }
+
+  // Idempotent repeat confirmation for the exact same fileId.
+  if (photo.status === "READY") {
+    if (photo.imagekitFileId !== input.fileId) {
+      throw conflictError("This photo upload has already been confirmed with a different file.");
+    }
+    return toConfirmedPhotoSummary(photo);
+  }
+
+  const verified = await verifyStagedImageKitUpload({
+    fileId: input.fileId,
+    expectedStagingPath: photo.uploadKey,
+    expectedMimeType: photo.contentType,
+    expectedSizeBytes: photo.sizeBytes,
+    expiresAt: new Date(photo.uploadExpiresAt.getTime() + PHOTO_CONFIRM_GRACE_MS),
+    now,
+  });
+
+  const finalFolder = getParentFolder(photo.objectKey);
+  const movedPath = await moveImageKitFile(photo.uploadKey, finalFolder);
+
+  // Atomic PENDING -> READY transition prevents races with deletion or duplicate confirms.
+  const updated = await Photo.findOneAndUpdate(
+    {
+      _id: photoObjectId,
+      weddingId: weddingObjectId,
+      status: "PENDING",
+    },
+    {
+      $set: {
+        status: "READY",
+        objectKey: movedPath,
+        imagekitFileId: input.fileId,
+        width: verified.width,
+        height: verified.height,
+        confirmedAt: now,
+      },
+    },
+    { returnDocument: "after" },
+  ).lean();
+
+  if (!updated) {
+    const latest = await Photo.findOne({ _id: photoObjectId, weddingId: weddingObjectId }).lean();
+    if (!latest) {
+      throw notFoundError("Photo upload record was not found.");
+    }
+    if (latest.status === "DELETED") {
+      throw conflictError("This photo has been deleted and cannot be restored.");
+    }
+    if (latest.status === "READY" && latest.imagekitFileId === input.fileId) {
+      return toConfirmedPhotoSummary(latest);
+    }
+    throw conflictError("This photo upload changed concurrently. Please refresh and try again.");
+  }
+
+  return toConfirmedPhotoSummary(updated);
+}

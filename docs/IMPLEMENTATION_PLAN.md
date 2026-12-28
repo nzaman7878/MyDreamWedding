@@ -187,7 +187,7 @@ Use **Phase 01** through **Phase 41** for day-to-day work. The original PRD stag
 
 ### Milestone 6 — Photos and sharing
 
-- [ ] **Phase 32 — Photo ingestion**<br>
+- [x] **Phase 32 — Photo ingestion**<br>
   Add photo indexes and organiser issuance and confirmation with event validation, quotas and atomic READY transition.<br>
   **Verify** — Verify member and wedding limits, invalid requests, duplicate confirmations and deletion races.<br>
   **Commit** — `feat(photos): confirm organiser uploads idempotently`

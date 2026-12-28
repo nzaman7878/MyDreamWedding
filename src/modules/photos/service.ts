@@ -4,17 +4,20 @@ import { getEventModel } from "@/modules/events/models";
 import { type WorkspaceContext } from "@/modules/wedding/access";
 import { connectDB } from "@/server/db/mongoose";
 import { conflictError, notFoundError, validationError } from "@/server/http/errors";
+import { type CursorPagination } from "@/server/http/response";
 import { enforceRateLimit } from "@/server/security/rate-limit";
 import {
+  SIGNED_URL_TTL_SECONDS,
   createImageKitUploadAuth,
   moveImageKitFile,
   signImageKitPrivateUrl,
   verifyStagedImageKitUpload,
 } from "@/server/storage/imagekit";
-import { type PhotoDocument, getPhotoModel } from "./models";
+import { type PhotoDocument, type PhotoUploaderType, getPhotoModel } from "./models";
 import {
   type ConfirmPhotoUploadInput,
   type IssuePhotoUploadInput,
+  type ListPhotosQuery,
 } from "./schemas";
 
 export const MEMBER_PHOTO_UPLOAD_LIMIT = 120;
@@ -243,4 +246,189 @@ export async function confirmMemberPhotoUpload(
   }
 
   return toConfirmedPhotoSummary(updated);
+}
+
+export interface PhotoAlbumItem {
+  id: string;
+  eventId: string | null;
+  eventName: string | null;
+  eventArchived: boolean;
+  uploadedByType: PhotoUploaderType;
+  uploadedByName: string | null;
+  originalFilename: string;
+  contentType: string;
+  sizeBytes: number;
+  width: number | null;
+  height: number | null;
+  thumbnailUrl: string;
+  viewUrl: string;
+  createdAt: string;
+}
+
+interface EncodedPhotoCursor {
+  c: string;
+  id: string;
+  f: string;
+}
+
+function getEventFilterKey(eventId: string | "other" | undefined): string {
+  if (eventId === undefined) return "all";
+  return eventId;
+}
+
+function encodePhotoCursor(doc: Pick<PhotoDocument, "_id" | "createdAt">, filterKey: string): string {
+  const payload: EncodedPhotoCursor = {
+    c: doc.createdAt.toISOString(),
+    id: doc._id.toString(),
+    f: filterKey,
+  };
+  return Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
+}
+
+function decodePhotoCursor(cursor: string, expectedFilterKey: string): { createdAt: Date; id: Types.ObjectId } {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(Buffer.from(cursor, "base64url").toString("utf8"));
+  } catch {
+    throw validationError("Invalid pagination cursor");
+  }
+  if (
+    typeof parsed !== "object" ||
+    parsed === null ||
+    typeof (parsed as EncodedPhotoCursor).c !== "string" ||
+    typeof (parsed as EncodedPhotoCursor).id !== "string" ||
+    typeof (parsed as EncodedPhotoCursor).f !== "string"
+  ) {
+    throw validationError("Invalid pagination cursor");
+  }
+
+  const { c, id, f } = parsed as EncodedPhotoCursor;
+  if (f !== expectedFilterKey) {
+    throw validationError("Pagination cursor does not match the active album filter");
+  }
+  const createdAt = new Date(c);
+  if (Number.isNaN(createdAt.getTime()) || !Types.ObjectId.isValid(id)) {
+    throw validationError("Invalid pagination cursor");
+  }
+  return { createdAt, id: new Types.ObjectId(id) };
+}
+
+export async function listReadyPhotos(
+  weddingId: string,
+  query: ListPhotosQuery,
+  now = new Date(),
+): Promise<{ data: PhotoAlbumItem[]; pagination: CursorPagination }> {
+  await connectDB();
+  const Photo = getPhotoModel();
+  const weddingObjectId = new Types.ObjectId(weddingId);
+  const filterKey = getEventFilterKey(query.eventId);
+
+  const filter: Record<string, unknown> = {
+    weddingId: weddingObjectId,
+    status: "READY",
+  };
+  if (query.eventId === "other") {
+    filter.eventId = null;
+  } else if (query.eventId) {
+    filter.eventId = new Types.ObjectId(query.eventId);
+  }
+
+  if (query.cursor) {
+    const decoded = decodePhotoCursor(query.cursor, filterKey);
+    filter.$or = [
+      { createdAt: { $lt: decoded.createdAt } },
+      { createdAt: decoded.createdAt, _id: { $lt: decoded.id } },
+    ];
+  }
+
+  const docs = await Photo.find(filter)
+    .sort({ createdAt: -1, _id: -1 })
+    .limit(query.limit + 1)
+    .lean();
+
+  const hasMore = docs.length > query.limit;
+  const pageDocs = hasMore ? docs.slice(0, query.limit) : docs;
+
+  const uniqueEventIds = Array.from(
+    new Set(pageDocs.map((d) => d.eventId?.toString()).filter((id): id is string => Boolean(id))),
+  ).map((id) => new Types.ObjectId(id));
+
+  const Event = getEventModel();
+  const eventDocs =
+    uniqueEventIds.length > 0
+      ? await Event.find({ _id: { $in: uniqueEventIds }, weddingId: weddingObjectId })
+          .select("_id name archivedAt")
+          .lean()
+      : [];
+  const eventMap = new Map(eventDocs.map((e) => [e._id.toString(), e]));
+
+  const data: PhotoAlbumItem[] = pageDocs.map((doc) => {
+    const ev = doc.eventId ? eventMap.get(doc.eventId.toString()) : undefined;
+    return {
+      id: doc._id.toString(),
+      eventId: doc.eventId ? doc.eventId.toString() : null,
+      eventName: ev?.name ?? null,
+      eventArchived: ev ? ev.archivedAt !== null : false,
+      uploadedByType: doc.uploadedByType,
+      uploadedByName: doc.uploadedByName,
+      originalFilename: doc.originalFilename,
+      contentType: doc.contentType,
+      sizeBytes: doc.sizeBytes,
+      width: doc.width,
+      height: doc.height,
+      thumbnailUrl: signImageKitPrivateUrl({
+        filePath: doc.objectKey,
+        transformation: "w-600,q-75",
+        now,
+      }),
+      viewUrl: signImageKitPrivateUrl({
+        filePath: doc.objectKey,
+        transformation: "w-1600,q-85",
+        now,
+      }),
+      createdAt: doc.createdAt.toISOString(),
+    };
+  });
+
+  const lastDoc = pageDocs[pageDocs.length - 1];
+  const nextCursor = hasMore && lastDoc ? encodePhotoCursor(lastDoc, filterKey) : null;
+
+  return {
+    data,
+    pagination: { nextCursor },
+  };
+}
+
+export async function getPhotoDownloadLink(
+  weddingId: string,
+  photoId: string,
+  now = new Date(),
+): Promise<{ downloadUrl: string; fileName: string; expiresAt: string }> {
+  await connectDB();
+  const Photo = getPhotoModel();
+
+  const photo = await Photo.findOne({
+    _id: new Types.ObjectId(photoId),
+    weddingId: new Types.ObjectId(weddingId),
+    status: "READY",
+  })
+    .select("objectKey originalFilename")
+    .lean();
+
+  if (!photo) {
+    throw notFoundError("Photo was not found.");
+  }
+
+  const downloadUrl = signImageKitPrivateUrl({
+    filePath: photo.objectKey,
+    expireSeconds: SIGNED_URL_TTL_SECONDS,
+    attachment: true,
+    now,
+  });
+
+  return {
+    downloadUrl,
+    fileName: photo.originalFilename,
+    expiresAt: new Date(now.getTime() + SIGNED_URL_TTL_SECONDS * 1000).toISOString(),
+  };
 }

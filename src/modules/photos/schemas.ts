@@ -47,5 +47,41 @@ export const confirmPhotoUploadSchema = z
   })
   .strict();
 
+export const listPhotosQuerySchema = z.object({
+  limit: z
+    .string()
+    .trim()
+    .optional()
+    .transform((value, ctx) => {
+      if (value === undefined) return 24;
+      if (!/^\d+$/.test(value)) {
+        ctx.addIssue({ code: "custom", message: "Limit must be a positive integer" });
+        return z.NEVER;
+      }
+      const parsed = Number(value);
+      if (!Number.isSafeInteger(parsed) || parsed < 1 || parsed > 48) {
+        ctx.addIssue({ code: "custom", message: "Limit must be between 1 and 48" });
+        return z.NEVER;
+      }
+      return parsed;
+    }),
+  eventId: z
+    .string()
+    .trim()
+    .transform((value, ctx) => {
+      if (value.length === 0) return undefined;
+      if (value === "other") return "other" as const;
+      const parsed = objectIdSchema.safeParse(value);
+      if (!parsed.success) {
+        ctx.addIssue({ code: "custom", message: "Invalid event filter" });
+        return z.NEVER;
+      }
+      return parsed.data;
+    })
+    .optional(),
+  cursor: z.string().trim().min(1).max(512).optional(),
+});
+
 export type IssuePhotoUploadInput = z.output<typeof issuePhotoUploadSchema>;
 export type ConfirmPhotoUploadInput = z.output<typeof confirmPhotoUploadSchema>;
+export type ListPhotosQuery = z.output<typeof listPhotosQuerySchema>;

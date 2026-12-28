@@ -192,7 +192,7 @@ Use **Phase 01** through **Phase 41** for day-to-day work. The original PRD stag
   **Verify** — Verify member and wedding limits, invalid requests, duplicate confirmations and deletion races.<br>
   **Commit** — `feat(photos): confirm organiser uploads idempotently`
 
-- [ ] **Phase 33 — Private albums**<br>
+- [x] **Phase 33 — Private albums**<br>
   Build READY-only cursor listing, event and Other filters, grid, lightbox, sequential upload of up to 20 files and signed downloads.<br>
   **Verify** — Test equal timestamps, changed filters, archived albums, file failures and download disposition.<br>
   **Commit** — `feat(photos): browse upload and download private albums`

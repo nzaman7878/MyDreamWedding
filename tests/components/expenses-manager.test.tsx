@@ -1,0 +1,105 @@
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, test, vi } from "vitest";
+import { ExpensesManager } from "../../src/components/expenses/expenses-manager";
+import { parseRupeesToPaise } from "../../src/lib/money";
+import type { ExpenseSummary } from "../../src/modules/expenses/service";
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+const SAMPLE_EXPENSE: ExpenseSummary = {
+  id: "exp-1",
+  title: "Photographer advance",
+  amountPaise: 5_000_075,
+  currency: "INR",
+  expenseDate: "2026-09-01",
+  category: "PHOTOGRAPHY",
+  eventId: "ev-1",
+  event: { id: "ev-1", name: "Sangeet", archivedAt: null },
+  vendorId: "v-1",
+  vendor: { id: "v-1", name: "Pixel Photography", archivedAt: "2026-10-01T00:00:00.000Z" },
+  notes: null,
+  createdAt: "2026-09-01T10:00:00.000Z",
+  updatedAt: "2026-09-01T10:00:00.000Z",
+};
+
+describe("money helper", () => {
+  test("converts fractional INR strings cleanly and rejects invalid precision", () => {
+    expect(parseRupeesToPaise("19.99")).toEqual({ ok: true, value: 1999 });
+    expect(parseRupeesToPaise("1234.5")).toEqual({ ok: true, value: 123450 });
+    expect(parseRupeesToPaise("1234.567").ok).toBe(false);
+    expect(parseRupeesToPaise("-10").ok).toBe(false);
+    expect(parseRupeesToPaise("0").ok).toBe(false);
+    expect(parseRupeesToPaise("abc").ok).toBe(false);
+  });
+});
+
+describe("ExpensesManager", () => {
+  test("rejects >2 decimal places inline and saves exact integer paise", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ data: SAMPLE_EXPENSE }), {
+          status: 201,
+          headers: { "Content-Type": "application/json" },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            data: [SAMPLE_EXPENSE],
+            pagination: { page: 1, limit: 20, total: 1, totalPages: 1 },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      );
+
+    render(
+      <ExpensesManager
+        initialExpenses={[]}
+        initialPagination={{ page: 1, limit: 20, total: 0, totalPages: 1 }}
+        activeEvents={[{ id: "ev-1", name: "Sangeet" }]}
+        activeVendors={[{ id: "v-1", name: "Pixel Photography" }]}
+        defaultDate="2026-09-01"
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Add Expense" }));
+    fireEvent.change(screen.getByLabelText(/Expense title/), {
+      target: { value: "Photographer advance" },
+    });
+    fireEvent.change(screen.getByLabelText(/Category/, { selector: 'select[name="category"]' }), {
+      target: { value: "PHOTOGRAPHY" },
+    });
+    fireEvent.change(screen.getByLabelText(/Amount in INR/), {
+      target: { value: "50000.755" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save Expense" }));
+
+    expect(
+      await screen.findByText("Enter a valid amount in rupees (up to 2 decimal places)"),
+    ).toBeTruthy();
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText(/Amount in INR/), {
+      target: { value: "50000.75" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save Expense" }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Added "Photographer advance".')).toBeTruthy();
+      expect(screen.getByText("₹50,000.75")).toBeTruthy();
+      expect(screen.getByText("Pixel Photography (archived)")).toBeTruthy();
+    });
+
+    const body = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
+    expect(body).toMatchObject({
+      title: "Photographer advance",
+      amountPaise: 5_000_075,
+      currency: "INR",
+      category: "PHOTOGRAPHY",
+    });
+  });
+});

@@ -148,7 +148,7 @@ Use **Phase 01** through **Phase 41** for day-to-day work. The original PRD stag
   **Verify** — Test archived visibility, pagination and cross-wedding updates.<br>
   **Commit** — `feat(vendors): manage booked wedding vendors`
 
-- [ ] **Phase 25 — Expense records**<br>
+- [x] **Phase 25 — Expense records**<br>
   Add expense CRUD, rupee input converted to integer paise, event and vendor selection and filterable table.<br>
   **Verify** — Test fractional rupees, invalid precision, foreign references and retained history after vendor archive.<br>
   **Commit** — `feat(expenses): record expenses against events and vendors`

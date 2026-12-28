@@ -26,6 +26,7 @@ export interface WeddingWebsite {
 
 export interface WeddingGallery {
   tokenHash: string;
+  tokenSeed: string | null;
   isEnabled: boolean;
   guestUploadsEnabled: boolean;
 }
@@ -81,6 +82,7 @@ const weddingSchema = new Schema<WeddingDocument>(
     },
     gallery: {
       tokenHash: { type: String, required: true, select: false },
+      tokenSeed: { type: String, default: null, select: false },
       isEnabled: { type: Boolean, required: true, default: false },
       guestUploadsEnabled: { type: Boolean, required: true, default: false },
     },

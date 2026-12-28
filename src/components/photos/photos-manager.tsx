@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState, type ChangeEvent } from "react";
 import { Badge, Button, EmptyState, SelectField } from "@/components/ui";
 import type { PhotoAlbumItem } from "@/modules/photos/service";
@@ -344,6 +345,12 @@ export function PhotosManager({
             Upload, organize, and download private ceremony photographs via expiring signed URLs.
           </p>
         </div>
+        <Link
+          href="/app/photos/qr"
+          className="inline-flex min-h-[44px] items-center justify-center rounded-sm border border-outline-strong bg-surface-elevated px-base py-sm text-sm font-medium text-on-surface transition-colors duration-[120ms] ease-out hover:border-primary hover:text-primary"
+        >
+          Guest Gallery &amp; QR
+        </Link>
       </div>
 
       {/* Upload bar */}

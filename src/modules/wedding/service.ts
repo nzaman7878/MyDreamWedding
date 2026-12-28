@@ -2,7 +2,12 @@ import "server-only";
 import { type ClientSession, Types } from "mongoose";
 import { connectDB } from "@/server/db/mongoose";
 import { conflictError, notFoundError } from "@/server/http/errors";
-import { generateToken, hashToken } from "@/server/security/crypto";
+import {
+  deriveGalleryToken,
+  generateGalleryTokenSeed,
+  hashGalleryToken,
+} from "@/modules/gallery/tokens";
+import { generateToken } from "@/server/security/crypto";
 import {
   type MembershipRole,
   type WeddingDocument,
@@ -14,7 +19,6 @@ import {
 import { type CreateWeddingInput, type UpdateWeddingInput } from "./schemas";
 import { buildBaseWeddingSlug, withSlugSuffix } from "./slug";
 
-const GALLERY_TOKEN_PURPOSE = "gallery";
 const MAX_SLUG_ATTEMPTS = 10;
 
 export interface CreatedWeddingSummary {
@@ -97,7 +101,11 @@ export async function createWeddingForUser(
         }
 
         const slug = await resolveAvailableSlug(baseSlug, session, attempt);
-        const galleryTokenHash = hashToken(generateToken(32), GALLERY_TOKEN_PURPOSE);
+        const weddingObjectId = new Types.ObjectId();
+        const galleryTokenSeed = generateGalleryTokenSeed();
+        const galleryTokenHash = hashGalleryToken(
+          deriveGalleryToken(weddingObjectId.toString(), galleryTokenSeed),
+        );
 
         const location: WeddingLocation = {
           formattedAddress: input.location.formattedAddress ?? input.location.city,
@@ -112,6 +120,7 @@ export async function createWeddingForUser(
         const [wedding] = await Wedding.create(
           [
             {
+              _id: weddingObjectId,
               brideName: input.brideName,
               groomName: input.groomName,
               title: input.title ?? null,
@@ -127,6 +136,7 @@ export async function createWeddingForUser(
               },
               gallery: {
                 tokenHash: galleryTokenHash,
+                tokenSeed: galleryTokenSeed,
                 isEnabled: false,
                 guestUploadsEnabled: false,
               },

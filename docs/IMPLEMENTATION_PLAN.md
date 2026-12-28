@@ -202,7 +202,7 @@ Use **Phase 01** through **Phase 41** for day-to-day work. The original PRD stag
   **Verify** — Check storage failure preserves metadata, foreign deletes fail and late confirmation cannot restore a photo.<br>
   **Commit** — `feat(photos): delete stored photos and retain tombstones`
 
-- [ ] **Phase 35 — Gallery access and QR**<br>
+- [x] **Phase 35 — Gallery access and QR**<br>
   Resolve token recovery below. Build gallery settings, stable link, printable QR download and accountless gallery metadata.<br>
   **Verify** — Scan repeated QR exports. Check disabled and invalid links, access flags and absence of raw tokens in storage.<br>
   **Commit** — `feat(gallery): manage private sharing and printable QR codes`

@@ -25,6 +25,7 @@ const REDACTED_KEY_NAMES = new Set([
   "guesttoken",
   "gallerytoken",
   "tokenhash",
+  "tokenseed",
   "secret",
   "sessionsecret",
   "tokenhmacsecret",

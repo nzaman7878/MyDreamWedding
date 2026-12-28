@@ -16,7 +16,6 @@ const valid = {
   IMAGEKIT_URL_ENDPOINT: "https://ik.imagekit.io/fixture",
   EMAIL_FROM: "test@example.com",
   RESEND_API_KEY: "mail",
-  GOOGLE_PLACES_API_KEY: "places",
 } as const;
 
 test("only declared settings are returned", () => {

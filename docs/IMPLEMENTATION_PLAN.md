@@ -159,9 +159,9 @@ Use **Phase 01** through **Phase 41** for day-to-day work. The original PRD stag
   **Commit** — `feat(expenses): summarize spending by category`
 
 - [ ] **Phase 27 — Vendor discovery**<br>
-  Add backend Places proxy, search limits, discovery tab and save-from-place flow.<br>
-  **Verify** — Mock empty results, duplicate saves, throttling and outages. Check client output for key leaks.<br>
-  **Commit** — `feat(vendors): discover and save Google Places vendors`
+  Add backend OpenStreetMap (Nominatim / Overpass API) proxy, search limits, discovery tab and save-from-place flow (no API key required).<br>
+  **Verify** — Mock empty results, duplicate saves, throttling and outages. Verify compliant `User-Agent` and server-only calls.<br>
+  **Commit** — `feat(vendors): discover and save OpenStreetMap vendors`
 
 ### Milestone 5 — Website and livestream
 
@@ -250,7 +250,7 @@ The following checkpoints apply across the corresponding rows above. The phase c
 ### Deliverables
 1. **Repository & Tooling Setup**
    - Initialize Next.js (App Router, TypeScript, Tailwind CSS), ESLint, and Vitest (with React Testing Library).
-   - Configure `.env.example` and strict runtime env validation (`MONGODB_URI`, `APP_URL`, `SESSION_SECRET`, `TOKEN_HMAC_SECRET`, `IMAGEKIT_PUBLIC_KEY`, `IMAGEKIT_PRIVATE_KEY`, `IMAGEKIT_URL_ENDPOINT`, `RESEND_API_KEY`, `EMAIL_FROM`, `GOOGLE_PLACES_API_KEY`, `CRON_SECRET`).
+   - Configure `.env.example` and strict runtime env validation (`MONGODB_URI`, `APP_URL`, `SESSION_SECRET`, `TOKEN_HMAC_SECRET`, `IMAGEKIT_PUBLIC_KEY`, `IMAGEKIT_PRIVATE_KEY`, `IMAGEKIT_URL_ENDPOINT`, `RESEND_API_KEY`, `EMAIL_FROM`, `CRON_SECRET`).
 2. **Core Server Infrastructure (`src/server/`)**
    - `db/mongoose.ts`: Cached MongoDB Atlas connection singleton.
    - `http/response.ts` & `http/errors.ts`: Standard `{ data }`, `{ data, pagination }`, `{ success: true }`, and `{ error: { code, message, details } }` helpers + standard error codes (`VALIDATION_ERROR`, `UNAUTHENTICATED`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT`, `INVALID_TOKEN`, `TOKEN_EXPIRED`, `RATE_LIMITED`, `EXTERNAL_PROVIDER_ERROR`).
@@ -367,7 +367,7 @@ The following checkpoints apply across the corresponding rows above. The phase c
 
 ## Milestone 4: Financial & Vendors — Expense Tracker, My Vendors & Vendor Discovery
 
-**Goal:** Wedding Members can record expenses in INR (paise), maintain booked vendors, and discover local vendors via Google Places.
+**Goal:** Wedding Members can record expenses in INR (paise), maintain booked vendors, and discover local vendors via OpenStreetMap (Nominatim / Overpass API).
 
 ### Database Collections & Indexes
 - `expenses` (`(weddingId, category, expenseDate)`, `(weddingId, eventId)`, `(weddingId, vendorId)`)
@@ -380,16 +380,16 @@ The following checkpoints apply across the corresponding rows above. The phase c
   - `GET /api/expenses/summary` (total + category breakdown)
 - **Vendors (`src/modules/vendors`):**
   - `GET /api/vendors`, `POST /api/vendors`, `GET /api/vendors/:vendorId`, `PATCH /api/vendors/:vendorId`, `DELETE /api/vendors/:vendorId` (soft-archive)
-  - `POST /api/vendors/from-discovery` (saves a discovered Google Places vendor into `vendors`)
-- **Vendor Discovery (`src/server/places/google-places.ts`):**
-  - `GET /api/vendors/discover` (category + location/query; uses wedding `location` by default; server-proxied Google Places API with rate limiting & graceful error mapping)
+  - `POST /api/vendors/from-discovery` (saves a discovered OpenStreetMap vendor into `vendors`)
+- **Vendor Discovery (`src/server/places/osm.ts`):**
+  - `GET /api/vendors/discover` (category + location/query; uses wedding `location` by default; server-proxied OpenStreetMap Nominatim / Overpass API with rate limiting, compliant `User-Agent`, & graceful error mapping)
 
 ### Frontend Pages
 - `/app/expenses` (Total Wedding Expense header, category breakdown, filterable expense table, Add/Edit Expense)
-- `/app/vendors` (My Vendors list + Discover Vendors tab powered by Google Places with one-click *Add to My Vendors*)
+- `/app/vendors` (My Vendors list + Discover Vendors tab powered by OpenStreetMap with one-click *Add to My Vendors*)
 
 ### Verification
-- Integer paise rounding/aggregation tests, cross-wedding event/vendor reference validation on expenses, and mocked Google Places provider failure handling.
+- Integer paise rounding/aggregation tests, cross-wedding event/vendor reference validation on expenses, and mocked OpenStreetMap provider failure handling.
 
 ---
 

@@ -23,7 +23,6 @@ const schema = z.object({
   }),
   RESEND_API_KEY: required,
   EMAIL_FROM: z.email(),
-  GOOGLE_PLACES_API_KEY: required,
 });
 
 // Validate on server use so static builds never need runtime credentials.

@@ -42,7 +42,7 @@ Always consult these documents before designing or modifying features:
 - **Auth & Sessions:** Custom email/password authentication with server-side `sessions` in MongoDB and `HttpOnly`, `Secure`, `SameSite` session cookies (no Clerk/Auth0/Better Auth).
 - **File Storage:** ImageKit (private files, forever-free compatible without requiring a credit card) with backend-signed direct browser uploads and expiring signed private URLs; app never proxies photo binaries.
 - **Email:** Resend, with immediate transactional emails and MongoDB-backed `email_jobs` processed in small batches via Vercel Cron (`/api/internal/cron/process-emails`).
-- **Vendor Discovery:** Google Places API, called exclusively from the backend.
+- **Vendor Discovery:** OpenStreetMap (Nominatim / Overpass API — free, no credit card or API key required), called exclusively from the backend with a compliant `User-Agent` and rate limiting.
 - **Livestream:** Embedded YouTube player (no native streaming infrastructure).
 - **Explicitly Excluded in V1:** Redis, BullMQ, WebSockets, SSE, Docker/K8s, microservices, WhatsApp/SMS APIs, native payments/budgeting, AI chatbots.
 

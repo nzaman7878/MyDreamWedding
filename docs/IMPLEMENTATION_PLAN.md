@@ -212,7 +212,7 @@ Use **Phase 01** through **Phase 41** for day-to-day work. The original PRD stag
   **Verify** — Check disabled viewing, pending and deleted exclusion, token isolation and pagination.<br>
   **Commit** — `feat(gallery): display permitted guest albums`
 
-- [ ] **Phase 37 — Guest contributions**<br>
+- [x] **Phase 37 — Guest contributions**<br>
   Add token-authorised upload issuance and confirmation using shared R2 verification. Apply guest limits and upload settings.<br>
   **Verify** — Test disabled uploads between steps, wrong gallery, quota exhaustion and organiser visibility after confirmation.<br>
   **Commit** — `feat(gallery): accept verified guest photo uploads`

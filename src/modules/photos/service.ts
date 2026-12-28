@@ -57,7 +57,7 @@ function getParentFolder(filePath: string): string {
   return index > 0 ? filePath.slice(0, index) : "/";
 }
 
-function sanitizeFilename(raw: string): string {
+export function sanitizeFilename(raw: string): string {
   // Strip path separators and control characters so metadata stays clean for display/download.
   const base = raw.split(/[/\\]/).pop() ?? raw;
   return base.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 200) || "photo.jpg";

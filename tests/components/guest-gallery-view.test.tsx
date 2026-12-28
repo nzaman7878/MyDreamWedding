@@ -97,5 +97,68 @@ describe("GuestGalleryView", () => {
 
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("dialog", { name: "Mehendi" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Share your wedding photos" })).toBeNull();
+  });
+
+  test("uploads guest photo sequentially when guest uploads are enabled", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            data: {
+              photoId: "ph-g1",
+              publicKey: "pub",
+              uploadUrl: "https://upload.imagekit.io/api/v1/files/upload",
+              token: "tok",
+              expire: 9999999999,
+              signature: "sig",
+              folder: "/weddings/w/staging/photos",
+              fileName: "g1.jpg",
+              isPrivateFile: true,
+            },
+          }),
+          { status: 201 },
+        ),
+      )
+      .mockResolvedValueOnce(new Response(JSON.stringify({ fileId: "ik_g1" }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ data: PHOTO_1 }), { status: 200 }))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ data: [PHOTO_1], pagination: { nextCursor: null } }),
+          { status: 200 },
+        ),
+      );
+
+    const { container } = render(
+      <GuestGalleryView
+        token="test-gallery-token-123456"
+        metadata={{ ...METADATA, guestUploadsEnabled: true }}
+        initialPhotos={[]}
+        initialPagination={{ nextCursor: null }}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText("Your name (optional)"), {
+      target: { value: "Rohan Sharma" },
+    });
+    const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(fileInput, {
+      target: { files: [new File(["jpg"], "dance.jpg", { type: "image/jpeg" })] },
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText("Added")).toBeTruthy();
+      expect(fetchMock).toHaveBeenNthCalledWith(
+        1,
+        "/api/public/gallery/test-gallery-token-123456/upload-url",
+        expect.objectContaining({ method: "POST" }),
+      );
+      expect(fetchMock).toHaveBeenNthCalledWith(
+        3,
+        "/api/public/gallery/test-gallery-token-123456/confirm",
+        expect.objectContaining({ method: "POST" }),
+      );
+    });
   });
 });

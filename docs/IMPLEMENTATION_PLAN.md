@@ -170,7 +170,7 @@ Use **Phase 01** through **Phase 41** for day-to-day work. The original PRD stag
   **Verify** — Test slug collision, all themes, unpublish, public field allowlist and archived event exclusion.<br>
   **Commit** — `feat(website): publish themed wedding pages`
 
-- [ ] **Phase 29 — Private storage**<br>
+- [x] **Phase 29 — Private storage**<br>
   Build reusable ImageKit adapter for private staging upload auth, expiring signed view/download URLs, server-side metadata and format verification, promotion to final private paths, and deletion.<br>
   **Verify** — Mock expiry, size and MIME mismatches, invalid files, and failed moves. Verify independent final keys and private-only URLs.<br>
   **Commit** — `feat(storage): verify staged ImageKit uploads before promotion`

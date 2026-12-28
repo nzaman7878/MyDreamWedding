@@ -207,7 +207,7 @@ Use **Phase 01** through **Phase 41** for day-to-day work. The original PRD stag
   **Verify** — Scan repeated QR exports. Check disabled and invalid links, access flags and absence of raw tokens in storage.<br>
   **Commit** — `feat(gallery): manage private sharing and printable QR codes`
 
-- [ ] **Phase 36 — Guest gallery**<br>
+- [x] **Phase 36 — Guest gallery**<br>
   Add mobile accountless browsing and event filtering with short-lived reads and minimal metadata.<br>
   **Verify** — Check disabled viewing, pending and deleted exclusion, token isolation and pagination.<br>
   **Commit** — `feat(gallery): display permitted guest albums`

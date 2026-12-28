@@ -2,9 +2,18 @@ import "server-only";
 import { Types } from "mongoose";
 import QRCode from "qrcode";
 import { getEventModel } from "@/modules/events/models";
+import { getPhotoModel } from "@/modules/photos/models";
+import { type ListPhotosQuery } from "@/modules/photos/schemas";
+import {
+  decodePhotoCursor,
+  encodePhotoCursor,
+  getEventFilterKey,
+} from "@/modules/photos/service";
 import { getWeddingModel } from "@/modules/wedding/models";
 import { connectDB } from "@/server/db/mongoose";
 import { forbiddenError, invalidTokenError, notFoundError, validationError } from "@/server/http/errors";
+import { type CursorPagination } from "@/server/http/response";
+import { signImageKitPrivateUrl } from "@/server/storage/imagekit";
 import { type UpdateGallerySettingsInput } from "./schemas";
 import {
   buildGallerySharePath,
@@ -17,6 +26,18 @@ import {
 const QR_DARK_COLOR = "#243D32";
 const QR_LIGHT_COLOR = "#FFFFFF";
 const QR_MARGIN_MODULES = 4;
+export const PUBLIC_GALLERY_URL_TTL_SECONDS = 300; // 5 min short-lived guest read URLs
+
+export interface PublicGalleryPhotoItem {
+  id: string;
+  eventId: string | null;
+  eventName: string | null;
+  width: number | null;
+  height: number | null;
+  thumbnailUrl: string;
+  viewUrl: string;
+  createdAt: string;
+}
 
 export interface GallerySettingsData {
   isEnabled: boolean;
@@ -226,7 +247,7 @@ export async function generateGalleryQrCode(
   };
 }
 
-export async function getPublicGalleryMetadata(rawToken: string): Promise<PublicGalleryMetadata> {
+async function resolveEnabledGalleryWedding(rawToken: string) {
   const trimmed = rawToken.trim();
   if (trimmed.length < 16 || trimmed.length > 256) {
     throw invalidTokenError("This gallery link is invalid or unavailable.");
@@ -250,6 +271,12 @@ export async function getPublicGalleryMetadata(rawToken: string): Promise<Public
     throw forbiddenError("This gallery is currently unavailable.");
   }
 
+  return wedding;
+}
+
+export async function getPublicGalleryMetadata(rawToken: string): Promise<PublicGalleryMetadata> {
+  const wedding = await resolveEnabledGalleryWedding(rawToken);
+
   const Event = getEventModel();
   const events = await Event.find({ weddingId: wedding._id, archivedAt: null })
     .sort({ startsAt: 1, _id: 1 })
@@ -270,5 +297,87 @@ export async function getPublicGalleryMetadata(rawToken: string): Promise<Public
       name: ev.name,
       type: ev.type,
     })),
+  };
+}
+
+export async function listPublicGalleryPhotos(
+  rawToken: string,
+  query: ListPhotosQuery,
+  now = new Date(),
+): Promise<{ data: PublicGalleryPhotoItem[]; pagination: CursorPagination }> {
+  const wedding = await resolveEnabledGalleryWedding(rawToken);
+  const Photo = getPhotoModel();
+  const filterKey = getEventFilterKey(query.eventId);
+
+  const filter: Record<string, unknown> = {
+    weddingId: wedding._id,
+    status: "READY",
+  };
+  if (query.eventId === "other") {
+    filter.eventId = null;
+  } else if (query.eventId) {
+    filter.eventId = new Types.ObjectId(query.eventId);
+  }
+
+  if (query.cursor) {
+    const decoded = decodePhotoCursor(query.cursor, filterKey);
+    filter.$or = [
+      { createdAt: { $lt: decoded.createdAt } },
+      { createdAt: decoded.createdAt, _id: { $lt: decoded.id } },
+    ];
+  }
+
+  const docs = await Photo.find(filter)
+    .sort({ createdAt: -1, _id: -1 })
+    .limit(query.limit + 1)
+    .select("_id eventId objectKey width height createdAt")
+    .lean();
+
+  const hasMore = docs.length > query.limit;
+  const pageDocs = hasMore ? docs.slice(0, query.limit) : docs;
+
+  const uniqueEventIds = Array.from(
+    new Set(pageDocs.map((d) => d.eventId?.toString()).filter((id): id is string => Boolean(id))),
+  ).map((id) => new Types.ObjectId(id));
+
+  const Event = getEventModel();
+  const eventDocs =
+    uniqueEventIds.length > 0
+      ? await Event.find({ _id: { $in: uniqueEventIds }, weddingId: wedding._id })
+          .select("_id name")
+          .lean()
+      : [];
+  const eventMap = new Map(eventDocs.map((e) => [e._id.toString(), e.name]));
+
+  const data: PublicGalleryPhotoItem[] = pageDocs.map((doc) => {
+    const evId = doc.eventId ? doc.eventId.toString() : null;
+    return {
+      id: doc._id.toString(),
+      eventId: evId,
+      eventName: evId ? eventMap.get(evId) ?? null : null,
+      width: doc.width,
+      height: doc.height,
+      thumbnailUrl: signImageKitPrivateUrl({
+        filePath: doc.objectKey,
+        transformation: "w-600,q-75",
+        expireSeconds: PUBLIC_GALLERY_URL_TTL_SECONDS,
+        now,
+      }),
+      viewUrl: signImageKitPrivateUrl({
+        filePath: doc.objectKey,
+        transformation: "w-1600,q-85",
+        expireSeconds: PUBLIC_GALLERY_URL_TTL_SECONDS,
+        now,
+      }),
+      createdAt: doc.createdAt.toISOString(),
+    };
+  });
+
+  const lastDoc = pageDocs[pageDocs.length - 1];
+  const nextCursor = hasMore && lastDoc ? encodePhotoCursor(lastDoc, filterKey) : null;
+
+  return {
+    data,
+    pagination: { nextCursor },
   };
 }

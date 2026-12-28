@@ -272,12 +272,15 @@ interface EncodedPhotoCursor {
   f: string;
 }
 
-function getEventFilterKey(eventId: string | "other" | undefined): string {
+export function getEventFilterKey(eventId: string | "other" | undefined): string {
   if (eventId === undefined) return "all";
   return eventId;
 }
 
-function encodePhotoCursor(doc: Pick<PhotoDocument, "_id" | "createdAt">, filterKey: string): string {
+export function encodePhotoCursor(
+  doc: Pick<PhotoDocument, "_id" | "createdAt">,
+  filterKey: string,
+): string {
   const payload: EncodedPhotoCursor = {
     c: doc.createdAt.toISOString(),
     id: doc._id.toString(),
@@ -286,7 +289,10 @@ function encodePhotoCursor(doc: Pick<PhotoDocument, "_id" | "createdAt">, filter
   return Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
 }
 
-function decodePhotoCursor(cursor: string, expectedFilterKey: string): { createdAt: Date; id: Types.ObjectId } {
+export function decodePhotoCursor(
+  cursor: string,
+  expectedFilterKey: string,
+): { createdAt: Date; id: Types.ObjectId } {
   let parsed: unknown;
   try {
     parsed = JSON.parse(Buffer.from(cursor, "base64url").toString("utf8"));

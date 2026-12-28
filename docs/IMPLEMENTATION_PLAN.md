@@ -175,7 +175,7 @@ Use **Phase 01** through **Phase 41** for day-to-day work. The original PRD stag
   **Verify** — Mock expiry, size and MIME mismatches, invalid files, and failed moves. Verify independent final keys and private-only URLs.<br>
   **Commit** — `feat(storage): verify staged ImageKit uploads before promotion`
 
-- [ ] **Phase 30 — Cover images**<br>
+- [x] **Phase 30 — Cover images**<br>
   Finalize the cover contract below. Add wedding and event cover selection, confirmation, replacement and rendering.<br>
   **Verify** — Reject foreign or unverified keys. Preserve old cover on failure and refresh expired reads.<br>
   **Commit** — `feat(website): manage verified wedding and event covers`

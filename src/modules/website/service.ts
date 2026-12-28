@@ -1,5 +1,6 @@
 import "server-only";
 import { Types } from "mongoose";
+import { signCoverImageUrl } from "@/modules/covers/service";
 import { getEventModel } from "@/modules/events/models";
 import {
   type WeddingLocation,
@@ -27,6 +28,7 @@ export interface PublicWebsiteEvent {
   address: string | null;
   dressCode: string | null;
   description: string | null;
+  coverImageUrl: string | null;
 }
 
 export interface PublicWeddingWebsiteData {
@@ -130,6 +132,7 @@ async function buildPublicWebsiteProjection(wedding: {
   description: string | null;
   weddingDate: string;
   timeZone: string;
+  coverImageObjectKey: string | null;
   location: WeddingLocation;
   website: {
     slug: string;
@@ -142,7 +145,7 @@ async function buildPublicWebsiteProjection(wedding: {
 }): Promise<PublicWeddingWebsiteData> {
   const Event = getEventModel();
   const events = await Event.find({ weddingId: wedding._id, archivedAt: null })
-    .select("name startsAt endsAt venueName address dressCode description")
+    .select("name startsAt endsAt venueName address dressCode description coverImageObjectKey")
     .sort({ startsAt: 1, _id: 1 })
     .lean();
 
@@ -157,7 +160,7 @@ async function buildPublicWebsiteProjection(wedding: {
     location: formatLocationLabel(wedding.location),
     theme: wedding.website.theme,
     welcomeMessage: wedding.website.welcomeMessage ?? null,
-    coverImageUrl: null, // Verified ImageKit cover uploads land in Phase 30.
+    coverImageUrl: signCoverImageUrl(wedding.coverImageObjectKey, "w-1600,q-82"),
     events: events.map((event) => ({
       name: event.name,
       startsAt: event.startsAt.toISOString(),
@@ -166,6 +169,7 @@ async function buildPublicWebsiteProjection(wedding: {
       address: event.address,
       dressCode: event.dressCode,
       description: event.description,
+      coverImageUrl: signCoverImageUrl(event.coverImageObjectKey, "w-1000,q-80"),
     })),
     gallery: {
       enabled: wedding.gallery.isEnabled,
@@ -194,7 +198,7 @@ export async function getPublicWeddingWebsite(
     deletedAt: null,
   })
     .select(
-      "brideName groomName title description weddingDate timeZone location website.slug website.theme website.welcomeMessage gallery.isEnabled",
+      "brideName groomName title description weddingDate timeZone coverImageObjectKey location website.slug website.theme website.welcomeMessage gallery.isEnabled",
     )
     .lean();
 
@@ -216,7 +220,7 @@ export async function getWeddingWebsitePreview(
     deletedAt: null,
   })
     .select(
-      "brideName groomName title description weddingDate timeZone location website.slug website.theme website.welcomeMessage gallery.isEnabled",
+      "brideName groomName title description weddingDate timeZone coverImageObjectKey location website.slug website.theme website.welcomeMessage gallery.isEnabled",
     )
     .lean();
 

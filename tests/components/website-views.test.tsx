@@ -30,6 +30,7 @@ const SAMPLE_WEBSITE: PublicWeddingWebsiteData = {
       address: null,
       dressCode: "Festive Indian",
       description: null,
+      coverImageUrl: null,
     },
   ],
   gallery: { enabled: false },

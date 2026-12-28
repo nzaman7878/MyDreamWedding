@@ -32,8 +32,18 @@ function EventScheduleList({
           return (
             <li
               key={`${event.name}-${event.startsAt}-${index}`}
-              className="flex flex-col gap-xs rounded-md border border-outline bg-surface-elevated p-lg"
+              className="flex flex-col gap-xs overflow-hidden rounded-md border border-outline bg-surface-elevated p-lg"
             >
+              {event.coverImageUrl ? (
+                <div className="mb-sm h-40 w-full overflow-hidden rounded-sm border border-outline bg-surface-muted">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={event.coverImageUrl}
+                    alt={`${event.name} cover`}
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+              ) : null}
               <p className="text-xs font-medium uppercase leading-4 tracking-[0.14em] tabular-nums text-accent">
                 {dateLabel}
               </p>
@@ -123,6 +133,16 @@ function EventScheduleList({
             key={`${event.name}-${event.startsAt}-${index}`}
             className="flex flex-col items-center gap-xs rounded-md border border-outline bg-surface p-lg text-center"
           >
+            {event.coverImageUrl ? (
+              <div className="mb-sm h-44 w-full max-w-lg overflow-hidden rounded-sm border border-outline bg-surface-muted">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={event.coverImageUrl}
+                  alt={`${event.name} cover`}
+                  className="h-full w-full object-cover"
+                />
+              </div>
+            ) : null}
             <h3 className="font-editorial text-[26px] font-medium leading-8 text-on-surface">
               {event.name}
             </h3>

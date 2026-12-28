@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { Badge, Button, InputField, TextAreaField } from "@/components/ui";
 import type { PublicWeddingWebsiteData, WebsiteSettingsData } from "@/modules/website/service";
 import type { WeddingTheme } from "@/modules/wedding/models";
+import { CoverImageUploader } from "./cover-image-uploader";
 import { PublicWebsiteView } from "./public-website-view";
 
 const THEME_OPTIONS: ReadonlyArray<{
@@ -48,6 +49,7 @@ export function WebsiteSettingsManager({
   const [theme, setTheme] = useState<WeddingTheme>(initialSettings.theme);
   const [welcomeMessage, setWelcomeMessage] = useState(initialSettings.welcomeMessage ?? "");
   const [isPublished, setIsPublished] = useState(initialSettings.isPublished);
+  const [coverImageUrl, setCoverImageUrl] = useState<string | null>(initialPreview.coverImageUrl);
   const [saving, setSaving] = useState(false);
   const [copied, setCopied] = useState(false);
   const [copyFallback, setCopyFallback] = useState<string | null>(null);
@@ -111,6 +113,7 @@ export function WebsiteSettingsManager({
     ...initialPreview,
     theme,
     welcomeMessage: welcomeMessage.trim() || null,
+    coverImageUrl,
   };
 
   return (
@@ -187,6 +190,14 @@ export function WebsiteSettingsManager({
             {copyFallback}
           </p>
         ) : null}
+        <div className="border-t border-outline pt-base">
+          <CoverImageUploader
+            targetType="WEDDING"
+            label="Wedding cover image"
+            currentImageUrl={coverImageUrl}
+            onUploaded={(newUrl) => setCoverImageUrl(newUrl)}
+          />
+        </div>
       </section>
 
       <form

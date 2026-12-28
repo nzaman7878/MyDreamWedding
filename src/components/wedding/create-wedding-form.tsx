@@ -36,9 +36,15 @@ export function CreateWeddingForm() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setSubmitting(true);
     setFormError(null);
     setFieldErrors({});
+
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(weddingDate.trim())) {
+      setFieldErrors({ weddingDate: "Enter a valid wedding date (YYYY-MM-DD)" });
+      return;
+    }
+
+    setSubmitting(true);
 
     try {
       const response = await fetch("/api/wedding", {

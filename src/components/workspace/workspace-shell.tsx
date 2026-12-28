@@ -328,9 +328,9 @@ export function WorkspaceShell({
               aria-label="Workspace navigation"
               className="relative flex h-full w-[280px] max-w-[85vw] flex-col border-r border-outline bg-surface-elevated"
             >
-              <div className="flex items-start justify-between gap-sm border-b border-outline px-lg py-base">
-                <div className="min-w-0">
-                  <p className="font-editorial text-xl font-medium leading-7 text-on-surface">
+              <div className="flex items-start justify-between gap-sm border-b border-outline px-base py-base">
+                <div className="min-w-0 flex-1 overflow-hidden">
+                  <p className="truncate font-editorial text-lg font-medium leading-6 text-on-surface">
                     MyDreamWedding
                   </p>
                   <p className="truncate text-xs font-semibold text-on-surface">{weddingTitle}</p>

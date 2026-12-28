@@ -77,10 +77,26 @@ describe("CreateWeddingForm", () => {
     );
 
     render(<CreateWeddingForm />);
+    fireEvent.change(screen.getByLabelText(/Bride's name/), { target: { value: "Meera" } });
+    fireEvent.change(screen.getByLabelText(/Groom's name/), { target: { value: "Aarav" } });
+    fireEvent.change(screen.getByLabelText(/Primary wedding date/), {
+      target: { value: "2027-02-14" },
+    });
+    fireEvent.change(screen.getByLabelText(/Wedding city/), { target: { value: "Udaipur" } });
     fireEvent.click(screen.getByRole("button", { name: "Create Wedding Workspace" }));
 
     await waitFor(() => {
       expect(pushMock).toHaveBeenCalledWith("/app");
     });
+  });
+
+  test("validates empty wedding date inline without sending a request", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch");
+
+    render(<CreateWeddingForm />);
+    fireEvent.click(screen.getByRole("button", { name: "Create Wedding Workspace" }));
+
+    expect(await screen.findByText("Enter a valid wedding date (YYYY-MM-DD)")).toBeTruthy();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

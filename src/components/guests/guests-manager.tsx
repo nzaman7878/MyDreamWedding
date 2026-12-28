@@ -616,7 +616,7 @@ export function GuestsManager({
             <p className="text-xs font-medium uppercase leading-4 tracking-[0.08em] text-on-surface-secondary">
               Invitations
             </p>
-            <p className="mt-xs font-editorial text-2xl font-medium tabular-nums text-on-surface">
+            <p className="mt-xs font-editorial text-2xl font-medium lining-nums tabular-nums text-on-surface">
               {rsvpSummary.totalGuests}
             </p>
           </div>
@@ -624,7 +624,7 @@ export function GuestsManager({
             <p className="text-xs font-medium uppercase leading-4 tracking-[0.08em] text-on-surface-secondary">
               Attending
             </p>
-            <p className="mt-xs font-editorial text-2xl font-medium tabular-nums text-success">
+            <p className="mt-xs font-editorial text-2xl font-medium lining-nums tabular-nums text-success">
               {rsvpSummary.attendingInvitations}
             </p>
           </div>
@@ -632,7 +632,7 @@ export function GuestsManager({
             <p className="text-xs font-medium uppercase leading-4 tracking-[0.08em] text-on-surface-secondary">
               People Attending
             </p>
-            <p className="mt-xs font-editorial text-2xl font-medium tabular-nums text-primary">
+            <p className="mt-xs font-editorial text-2xl font-medium lining-nums tabular-nums text-primary">
               {rsvpSummary.totalPeopleAttending}
             </p>
           </div>
@@ -640,15 +640,15 @@ export function GuestsManager({
             <p className="text-xs font-medium uppercase leading-4 tracking-[0.08em] text-on-surface-secondary">
               Pending
             </p>
-            <p className="mt-xs font-editorial text-2xl font-medium tabular-nums text-on-warning-subtle">
+            <p className="mt-xs font-editorial text-2xl font-medium lining-nums tabular-nums text-on-warning-subtle">
               {rsvpSummary.pendingInvitations}
             </p>
           </div>
-          <div className="rounded-md border border-outline bg-surface-elevated p-base">
+          <div className="col-span-2 rounded-md border border-outline bg-surface-elevated p-base sm:col-span-1">
             <p className="text-xs font-medium uppercase leading-4 tracking-[0.08em] text-on-surface-secondary">
               Not Attending
             </p>
-            <p className="mt-xs font-editorial text-2xl font-medium tabular-nums text-error">
+            <p className="mt-xs font-editorial text-2xl font-medium lining-nums tabular-nums text-error">
               {rsvpSummary.notAttendingInvitations}
             </p>
           </div>
@@ -657,16 +657,16 @@ export function GuestsManager({
 
       {/* Search & filters */}
       <div className="grid grid-cols-1 gap-base rounded-md border border-outline bg-surface-elevated p-base md:grid-cols-12 md:items-end">
-        <form onSubmit={handleSearchSubmit} className="flex gap-sm md:col-span-6">
+        <form onSubmit={handleSearchSubmit} className="flex flex-wrap items-end gap-sm md:col-span-6">
           <InputField
             label="Search guests"
             type="search"
             placeholder="Name, email, or phone"
-            wrapperClassName="flex-1"
+            wrapperClassName="min-w-[180px] flex-1"
             value={searchDraft}
             onChange={(event) => setSearchDraft(event.target.value)}
           />
-          <Button type="submit" variant="outline" isLoading={loadingList} className="self-end">
+          <Button type="submit" variant="outline" isLoading={loadingList} className="shrink-0">
             Search
           </Button>
         </form>

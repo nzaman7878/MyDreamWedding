@@ -151,12 +151,12 @@ export default function Home() {
 
           <div className="grid gap-xl md:grid-cols-2">
             <section id="wedding-websites" className="scroll-mt-24">
-              <Image src="/images/mehendi-courtyard.jpg" alt="Ivory cushions in a courtyard prepared for Mehendi" width={800} height={500} sizes="(min-width: 768px) 50vw, 100vw" className="aspect-[8/5] w-full rounded-md object-cover" />
+              <Image src="/images/mehendi-courtyard.jpg" alt="Ivory cushions in a courtyard prepared for Mehendi" width={800} height={500} loading="lazy" sizes="(min-width: 768px) 50vw, 100vw" className="aspect-[8/5] w-full rounded-md object-cover" />
               <h2 className="mt-base font-editorial text-3xl font-semibold">Wedding website themes</h2>
               <p className="mt-xs text-sm text-on-surface-secondary">Choose a theme and share your schedule with guests.</p>
             </section>
             <section id="memories" className="scroll-mt-24">
-              <Image src="/images/sangeet-lanterns.jpg" alt="Lanterns lighting a Udaipur courtyard at dusk" width={800} height={500} sizes="(min-width: 768px) 50vw, 100vw" className="aspect-[8/5] w-full rounded-md object-cover" />
+              <Image src="/images/sangeet-lanterns.jpg" alt="Lanterns lighting a Udaipur courtyard at dusk" width={800} height={500} loading="lazy" sizes="(min-width: 768px) 50vw, 100vw" className="aspect-[8/5] w-full rounded-md object-cover" />
               <h2 className="mt-base font-editorial text-3xl font-semibold">Private photo gallery</h2>
               <p className="mt-xs text-sm text-on-surface-secondary">Guests scan a QR code to share their photos.</p>
             </section>

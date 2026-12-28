@@ -14,10 +14,13 @@ const schema = z.object({
   SESSION_SECRET: secret,
   TOKEN_HMAC_SECRET: secret,
   CRON_SECRET: secret,
-  R2_ACCOUNT_ID: required,
-  R2_ACCESS_KEY_ID: required,
-  R2_SECRET_ACCESS_KEY: required,
-  R2_BUCKET_NAME: required,
+  IMAGEKIT_PUBLIC_KEY: required,
+  IMAGEKIT_PRIVATE_KEY: required,
+  IMAGEKIT_URL_ENDPOINT: z.url({ protocol: /^https$/ }).refine((value) => {
+    if (!URL.canParse(value)) return false;
+    const url = new URL(value);
+    return !url.username && !url.password && !url.search && !url.hash;
+  }),
   RESEND_API_KEY: required,
   EMAIL_FROM: z.email(),
   GOOGLE_PLACES_API_KEY: required,

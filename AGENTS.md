@@ -40,7 +40,7 @@ Always consult these documents before designing or modifying features:
 - **Architecture Style:** **Modular Monolith** (UI + REST Route Handlers + Domain Services + Persistence Layer in one deployable Next.js app on Vercel).
 - **Database & ODM:** MongoDB Atlas + Mongoose + Zod validation.
 - **Auth & Sessions:** Custom email/password authentication with server-side `sessions` in MongoDB and `HttpOnly`, `Secure`, `SameSite` session cookies (no Clerk/Auth0/Better Auth).
-- **File Storage:** Cloudflare R2 (S3-compatible API) with direct browser-to-R2 signed PUTs and signed private GETs; app never proxies photo binaries.
+- **File Storage:** ImageKit (private files, forever-free compatible without requiring a credit card) with backend-signed direct browser uploads and expiring signed private URLs; app never proxies photo binaries.
 - **Email:** Resend, with immediate transactional emails and MongoDB-backed `email_jobs` processed in small batches via Vercel Cron (`/api/internal/cron/process-emails`).
 - **Vendor Discovery:** Google Places API, called exclusively from the backend.
 - **Livestream:** Embedded YouTube player (no native streaming infrastructure).
@@ -92,10 +92,10 @@ The UI/UX source of truth lives in Google Stitch project **`projects/10709260713
 5. **Transactions & Integrity:**
    - Use MongoDB transactions for `Create Wedding` (wedding + `ADMIN` membership) and `Accept Member Invitation` (membership + invitation update, enforcing 1 wedding per user).
    - Never allow removing or demoting the last `ADMIN` of a wedding.
-6. **R2 Photo Uploads:**
-   - Server issues a staging key and 10-minute signed PUT URL (`Content-Type`, `Content-Length` signed).
-   - Confirmation verifies actual R2 object length, MIME type, and 16-byte image format signature, then performs an ETag-conditional server-side copy to an independent final key before atomically setting `Photo.status = "READY"`.
-   - Never expose R2 credentials or make the bucket public.
+6. **ImageKit Photo Uploads:**
+   - Server issues short-lived upload authentication parameters (`token`, `expire`, `signature`) scoped to a private staging folder (`isPrivateFile: true`).
+   - Confirmation verifies actual ImageKit file metadata (size, MIME type, and file format), then moves/promotes the object to an independent final private path before atomically setting `Photo.status = "READY"`.
+   - Never expose `IMAGEKIT_PRIVATE_KEY` or deliver wedding photos as public URLs.
 
 ---
 

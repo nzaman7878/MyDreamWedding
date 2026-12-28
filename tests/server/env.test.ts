@@ -11,10 +11,9 @@ const valid = {
   SESSION_SECRET: "s".repeat(32),
   TOKEN_HMAC_SECRET: "t".repeat(32),
   CRON_SECRET: "c".repeat(32),
-  R2_ACCOUNT_ID: "fixture",
-  R2_ACCESS_KEY_ID: "key",
-  R2_SECRET_ACCESS_KEY: "private",
-  R2_BUCKET_NAME: "bucket",
+  IMAGEKIT_PUBLIC_KEY: "public_fixture",
+  IMAGEKIT_PRIVATE_KEY: "private_fixture",
+  IMAGEKIT_URL_ENDPOINT: "https://ik.imagekit.io/fixture",
   EMAIL_FROM: "test@example.com",
   RESEND_API_KEY: "mail",
   GOOGLE_PLACES_API_KEY: "places",
@@ -33,5 +32,11 @@ test("configuration errors identify fields without disclosing inputs", () => {
 test.each(["ftp://example.com", "https://user:pass@example.com", "invalid"])(
   "rejects invalid origins (%s)", (APP_URL) => {
     expect(() => getServerEnv({ ...valid, APP_URL })).toThrow(/APP_URL/);
+  },
+);
+
+test.each(["http://ik.imagekit.io/id", "https://ik.imagekit.io/id?foo=1", "invalid"])(
+  "rejects invalid ImageKit endpoints (%s)", (IMAGEKIT_URL_ENDPOINT) => {
+    expect(() => getServerEnv({ ...valid, IMAGEKIT_URL_ENDPOINT })).toThrow(/IMAGEKIT_URL_ENDPOINT/);
   },
 );

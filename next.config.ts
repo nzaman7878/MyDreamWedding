@@ -6,7 +6,18 @@ const PRIVATE_TOKEN_HEADERS = [
   { key: "X-Robots-Tag", value: "noindex, nofollow" },
 ];
 
+function getAllowedDevOrigins(): string[] | undefined {
+  const appUrl = process.env.APP_URL;
+  if (!appUrl || !URL.canParse(appUrl)) return undefined;
+  const { hostname } = new URL(appUrl);
+  if (hostname === "localhost" || hostname === "127.0.0.1") return undefined;
+  return [hostname];
+}
+
+const allowedDevOrigins = getAllowedDevOrigins();
+
 const nextConfig: NextConfig = {
+  ...(allowedDevOrigins ? { allowedDevOrigins } : {}),
   async headers() {
     return [
       {

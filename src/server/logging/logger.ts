@@ -34,6 +34,8 @@ const REDACTED_KEY_NAMES = new Set([
   "googleplacesapikey",
   "r2accesskeyid",
   "r2secretaccesskey",
+  "imagekitprivatekey",
+  "imagekitpublickey",
   "mongodburi",
   "signature",
   "signedurl",
@@ -52,7 +54,7 @@ const TOKEN_PATH_PATTERN =
   /(\/(?:api\/public\/(?:invitations|member-invitations|gallery|galleries)|invite|member-invite|gallery|reset-password)\/)[^/?#\s]+/gi;
 
 const SIGNED_URL_PATTERN =
-  /https?:\/\/[^\s"'<>]*(?:X-Amz-(?:Signature|Credential|Security-Token|Algorithm|Date|Expires)|\.r2\.cloudflarestorage\.com)[^\s"'<>]*/gi;
+  /https?:\/\/[^\s"'<>]*(?:X-Amz-(?:Signature|Credential|Security-Token|Algorithm|Date|Expires)|\.r2\.cloudflarestorage\.com|ik-s=|ik-t=)[^\s"'<>]*/gi;
 
 const MONGO_URI_PATTERN = /mongodb(?:\+srv)?:\/\/[^\s"'<>]+/gi;
 

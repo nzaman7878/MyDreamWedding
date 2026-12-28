@@ -171,9 +171,9 @@ Use **Phase 01** through **Phase 41** for day-to-day work. The original PRD stag
   **Commit** — `feat(website): publish themed wedding pages`
 
 - [ ] **Phase 29 — Private storage**<br>
-  Build reusable R2 adapter for scoped staging, signed PUT and GET, metadata and signature checks, conditional copy and deletion.<br>
-  **Verify** — Mock expiry, size and MIME mismatches, invalid bytes and changed ETag. Verify independent final keys.<br>
-  **Commit** — `feat(storage): verify staged R2 uploads before promotion`
+  Build reusable ImageKit adapter for private staging upload auth, expiring signed view/download URLs, server-side metadata and format verification, promotion to final private paths, and deletion.<br>
+  **Verify** — Mock expiry, size and MIME mismatches, invalid files, and failed moves. Verify independent final keys and private-only URLs.<br>
+  **Commit** — `feat(storage): verify staged ImageKit uploads before promotion`
 
 - [ ] **Phase 30 — Cover images**<br>
   Finalize the cover contract below. Add wedding and event cover selection, confirmation, replacement and rendering.<br>
@@ -250,7 +250,7 @@ The following checkpoints apply across the corresponding rows above. The phase c
 ### Deliverables
 1. **Repository & Tooling Setup**
    - Initialize Next.js (App Router, TypeScript, Tailwind CSS), ESLint, and Vitest (with React Testing Library).
-   - Configure `.env.example` and strict runtime env validation (`MONGODB_URI`, `APP_URL`, `SESSION_SECRET`, `TOKEN_HMAC_SECRET`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `RESEND_API_KEY`, `EMAIL_FROM`, `GOOGLE_PLACES_API_KEY`, `CRON_SECRET`).
+   - Configure `.env.example` and strict runtime env validation (`MONGODB_URI`, `APP_URL`, `SESSION_SECRET`, `TOKEN_HMAC_SECRET`, `IMAGEKIT_PUBLIC_KEY`, `IMAGEKIT_PRIVATE_KEY`, `IMAGEKIT_URL_ENDPOINT`, `RESEND_API_KEY`, `EMAIL_FROM`, `GOOGLE_PLACES_API_KEY`, `CRON_SECRET`).
 2. **Core Server Infrastructure (`src/server/`)**
    - `db/mongoose.ts`: Cached MongoDB Atlas connection singleton.
    - `http/response.ts` & `http/errors.ts`: Standard `{ data }`, `{ data, pagination }`, `{ success: true }`, and `{ error: { code, message, details } }` helpers + standard error codes (`VALIDATION_ERROR`, `UNAUTHENTICATED`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT`, `INVALID_TOKEN`, `TOKEN_EXPIRED`, `RATE_LIMITED`, `EXTERNAL_PROVIDER_ERROR`).
@@ -418,14 +418,14 @@ The following checkpoints apply across the corresponding rows above. The phase c
 
 ## Milestone 6: Memories — Private Photo Gallery, Guest Uploads & QR Code
 
-**Goal:** Wedding Members and Guests can privately view and upload wedding photos directly to Cloudflare R2, organized by event, and share via a stable QR code.
+**Goal:** Wedding Members and Guests can privately view and upload wedding photos directly to ImageKit, organized by event, and share via a stable QR code.
 
 ### Database Collections & Indexes
 - `photos` (`unique(objectKey)`, `unique(uploadKey)`, `(weddingId, status, createdAt DESC, _id DESC)`, `(weddingId, status, eventId, createdAt DESC, _id DESC)`)
 
 ### Backend Modules & APIs
-- **R2 Storage Adapter (`src/server/storage/r2.ts`):**
-  - AWS S3 SDK presigner for R2 (`R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`).
+- **ImageKit Storage Adapter (`src/server/storage/imagekit.ts`):**
+  - Signed client upload auth, private file verification, promotion, expiring signed URLs, and deletion (`IMAGEKIT_PUBLIC_KEY`, `IMAGEKIT_PRIVATE_KEY`, `IMAGEKIT_URL_ENDPOINT`).
 - **Organiser Photos (`src/modules/photos`):**
   - `GET /api/photos` (cursor pagination, `limit` default 24 / max 48, `eventId=other` for Wedding Memories, `READY` only)
   - `POST /api/photos/upload-url` (JPEG/PNG/WebP, 1B–10MiB, 10-min signed PUT to staging key, rate-limited 120/member/15m & 600/wedding/15m)

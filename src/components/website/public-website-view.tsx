@@ -5,6 +5,51 @@ export interface PublicWebsiteViewProps {
   website: PublicWeddingWebsiteData;
 }
 
+function LivestreamSection({
+  livestream,
+  title,
+}: {
+  livestream: PublicWeddingWebsiteData["livestream"];
+  title: string;
+}) {
+  if (!livestream.enabled || !livestream.embedUrl) return null;
+
+  return (
+    <section aria-labelledby="livestream-heading" className="flex flex-col gap-base">
+      <div className="flex flex-wrap items-baseline justify-between gap-sm border-b border-outline pb-sm">
+        <h2
+          id="livestream-heading"
+          className="font-editorial text-3xl font-medium leading-9 text-on-surface"
+        >
+          Watch Live
+        </h2>
+        {livestream.youtubeUrl ? (
+          <a
+            href={livestream.youtubeUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-xs font-medium text-primary hover:underline"
+          >
+            Open on YouTube
+          </a>
+        ) : null}
+      </div>
+      <div className="aspect-video w-full overflow-hidden rounded-md border border-outline bg-surface-muted">
+        <iframe
+          src={livestream.embedUrl}
+          title={`${title} livestream`}
+          className="h-full w-full"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allowFullScreen
+          loading="lazy"
+          referrerPolicy="strict-origin-when-cross-origin"
+          sandbox="allow-scripts allow-same-origin allow-presentation"
+        />
+      </div>
+    </section>
+  );
+}
+
 function EventScheduleList({
   events,
   timeZone,
@@ -224,6 +269,7 @@ function ClassicWeddingTheme({ website }: PublicWebsiteViewProps) {
             </div>
             <EventScheduleList events={website.events} timeZone={website.timeZone} variant="classic" />
           </section>
+          <LivestreamSection livestream={website.livestream} title={website.title} />
         </div>
         <footer className="border-t border-outline bg-surface px-lg py-base text-center text-xs text-on-surface-secondary">
           {website.groomName} &amp; {website.brideName} · Hosted on MyDreamWedding
@@ -278,6 +324,8 @@ function MinimalWeddingTheme({ website }: PublicWebsiteViewProps) {
           </div>
           <EventScheduleList events={website.events} timeZone={website.timeZone} variant="minimal" />
         </section>
+
+        <LivestreamSection livestream={website.livestream} title={website.title} />
 
         <footer className="border-t border-outline pt-lg text-xs text-on-surface-secondary">
           {website.groomName} &amp; {website.brideName} · MyDreamWedding
@@ -338,6 +386,8 @@ function ModernWeddingTheme({ website }: PublicWebsiteViewProps) {
           </div>
           <EventScheduleList events={website.events} timeZone={website.timeZone} variant="modern" />
         </section>
+
+        <LivestreamSection livestream={website.livestream} title={website.title} />
 
         <footer className="border-t border-outline pt-lg text-center text-xs text-on-surface-secondary">
           {website.groomName} &amp; {website.brideName} · Hosted on MyDreamWedding

@@ -180,7 +180,7 @@ Use **Phase 01** through **Phase 41** for day-to-day work. The original PRD stag
   **Verify** — Reject foreign or unverified keys. Preserve old cover on failure and refresh expired reads.<br>
   **Commit** — `feat(website): manage verified wedding and event covers`
 
-- [ ] **Phase 31 — Livestream**<br>
+- [x] **Phase 31 — Livestream**<br>
   Add YouTube settings, URL parsing, enabled state and safe embedded player on published pages.<br>
   **Verify** — Test supported links, lookalike hosts, disabled streams and unpublished weddings.<br>
   **Commit** — `feat(livestream): embed validated YouTube streams`

@@ -2,6 +2,7 @@ import "server-only";
 import { Types } from "mongoose";
 import { signCoverImageUrl } from "@/modules/covers/service";
 import { getEventModel } from "@/modules/events/models";
+import { parseYouTubeUrl } from "@/modules/livestream/youtube";
 import {
   type WeddingLocation,
   type WeddingTheme,
@@ -50,6 +51,7 @@ export interface PublicWeddingWebsiteData {
   livestream: {
     enabled: boolean;
     youtubeUrl: string | null;
+    embedUrl: string | null;
   };
 }
 
@@ -142,12 +144,21 @@ async function buildPublicWebsiteProjection(wedding: {
   gallery: {
     isEnabled: boolean;
   };
+  livestream?: {
+    youtubeUrl: string | null;
+    isEnabled: boolean;
+  };
 }): Promise<PublicWeddingWebsiteData> {
   const Event = getEventModel();
   const events = await Event.find({ weddingId: wedding._id, archivedAt: null })
     .select("name startsAt endsAt venueName address dressCode description coverImageObjectKey")
     .sort({ startsAt: 1, _id: 1 })
     .lean();
+
+  const parsedStream =
+    wedding.livestream?.isEnabled && wedding.livestream.youtubeUrl
+      ? parseYouTubeUrl(wedding.livestream.youtubeUrl)
+      : null;
 
   return {
     slug: wedding.website.slug,
@@ -174,10 +185,17 @@ async function buildPublicWebsiteProjection(wedding: {
     gallery: {
       enabled: wedding.gallery.isEnabled,
     },
-    livestream: {
-      enabled: false,
-      youtubeUrl: null, // YouTube livestream settings land in Phase 31.
-    },
+    livestream: parsedStream
+      ? {
+          enabled: true,
+          youtubeUrl: parsedStream.watchUrl,
+          embedUrl: parsedStream.embedUrl,
+        }
+      : {
+          enabled: false,
+          youtubeUrl: null,
+          embedUrl: null,
+        },
   };
 }
 
@@ -198,7 +216,7 @@ export async function getPublicWeddingWebsite(
     deletedAt: null,
   })
     .select(
-      "brideName groomName title description weddingDate timeZone coverImageObjectKey location website.slug website.theme website.welcomeMessage gallery.isEnabled",
+      "brideName groomName title description weddingDate timeZone coverImageObjectKey location website.slug website.theme website.welcomeMessage gallery.isEnabled livestream.youtubeUrl livestream.isEnabled",
     )
     .lean();
 
@@ -220,7 +238,7 @@ export async function getWeddingWebsitePreview(
     deletedAt: null,
   })
     .select(
-      "brideName groomName title description weddingDate timeZone coverImageObjectKey location website.slug website.theme website.welcomeMessage gallery.isEnabled",
+      "brideName groomName title description weddingDate timeZone coverImageObjectKey location website.slug website.theme website.welcomeMessage gallery.isEnabled livestream.youtubeUrl livestream.isEnabled",
     )
     .lean();
 

@@ -34,7 +34,7 @@ const SAMPLE_WEBSITE: PublicWeddingWebsiteData = {
     },
   ],
   gallery: { enabled: false },
-  livestream: { enabled: false, youtubeUrl: null },
+  livestream: { enabled: false, youtubeUrl: null, embedUrl: null },
 };
 
 describe("PublicWebsiteView themes", () => {

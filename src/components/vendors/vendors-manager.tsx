@@ -19,6 +19,7 @@ import { formatINR } from "@/lib/format";
 import type { VendorCategory } from "@/modules/vendors/models";
 import type { VendorSummary } from "@/modules/vendors/service";
 import type { PagePagination } from "@/server/http/response";
+import type { DiscoveredVendorPlace } from "@/server/places/osm";
 
 export interface VendorEventOption {
   id: string;
@@ -124,22 +125,38 @@ function buildVendorsQueryString(filters: FilterState, page: number, limit: numb
   return params.toString();
 }
 
+interface DiscoveredResult extends DiscoveredVendorPlace {
+  alreadySaved: boolean;
+}
+
 export interface VendorsManagerProps {
   initialVendors: VendorSummary[];
   initialPagination: PagePagination;
   activeEvents: VendorEventOption[];
+  defaultLocation?: string | null;
 }
 
 export function VendorsManager({
   initialVendors,
   initialPagination,
   activeEvents,
+  defaultLocation = null,
 }: VendorsManagerProps) {
+  const [activeTab, setActiveTab] = useState<"directory" | "discover">("directory");
   const [vendors, setVendors] = useState<VendorSummary[]>(initialVendors);
   const [pagination, setPagination] = useState<PagePagination>(initialPagination);
   const [filters, setFilters] = useState<FilterState>(EMPTY_FILTERS);
   const [searchDraft, setSearchDraft] = useState("");
   const [loadingList, setLoadingList] = useState(false);
+
+  const [discoverCategory, setDiscoverCategory] = useState<VendorCategory>("VENUE");
+  const [discoverQuery, setDiscoverQuery] = useState("");
+  const [discoverLocation, setDiscoverLocation] = useState(defaultLocation ?? "");
+  const [discoverLoading, setDiscoverLoading] = useState(false);
+  const [discoverHasSearched, setDiscoverHasSearched] = useState(false);
+  const [discoverResults, setDiscoverResults] = useState<DiscoveredResult[]>([]);
+  const [discoverLocationUsed, setDiscoverLocationUsed] = useState<string | null>(defaultLocation);
+  const [savingPlaceId, setSavingPlaceId] = useState<string | null>(null);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingVendor, setEditingVendor] = useState<VendorSummary | null>(null);
@@ -322,6 +339,78 @@ export function VendorsManager({
     void fetchVendors({ ...filters, search: searchDraft }, 1);
   }
 
+  async function handleDiscoverSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setDiscoverLoading(true);
+    setFormError(null);
+    setStatusMessage(null);
+    try {
+      const params = new URLSearchParams({ category: discoverCategory });
+      if (discoverQuery.trim()) params.set("query", discoverQuery.trim());
+      if (discoverLocation.trim()) params.set("location", discoverLocation.trim());
+      const response = await fetch(`/api/vendors/discover?${params.toString()}`);
+      if (!response.ok) {
+        const payload = (await response.json().catch(() => null)) as ErrorPayload | null;
+        setFormError(payload?.error?.message ?? "Unable to search vendors right now.");
+        return;
+      }
+      const payload = (await response.json()) as {
+        data: { results: DiscoveredResult[]; locationUsed: string | null };
+      };
+      setDiscoverResults(payload.data.results);
+      setDiscoverLocationUsed(payload.data.locationUsed);
+      setDiscoverHasSearched(true);
+    } catch {
+      setFormError("Unable to reach the server. Please try again.");
+    } finally {
+      setDiscoverLoading(false);
+    }
+  }
+
+  async function handleSaveDiscovered(place: DiscoveredResult) {
+    setSavingPlaceId(place.externalPlaceId);
+    setFormError(null);
+    setStatusMessage(null);
+    try {
+      const response = await fetch("/api/vendors/from-place", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          externalPlaceId: place.externalPlaceId,
+          category: discoverCategory,
+        }),
+      });
+      if (!response.ok) {
+        const payload = (await response.json().catch(() => null)) as ErrorPayload | null;
+        setFormError(payload?.error?.message ?? "Unable to save vendor.");
+        if (response.status === 409) {
+          setDiscoverResults((prev) =>
+            prev.map((item) =>
+              item.externalPlaceId === place.externalPlaceId
+                ? { ...item, alreadySaved: true }
+                : item,
+            ),
+          );
+        }
+        return;
+      }
+      const payload = (await response.json()) as { data: VendorSummary };
+      setDiscoverResults((prev) =>
+        prev.map((item) =>
+          item.externalPlaceId === place.externalPlaceId
+            ? { ...item, alreadySaved: true }
+            : item,
+        ),
+      );
+      setStatusMessage(`Added "${payload.data.name}" to My Vendors.`);
+      await fetchVendors(filters, 1);
+    } catch {
+      setFormError("Unable to reach the server. Please try again.");
+    } finally {
+      setSavingPlaceId(null);
+    }
+  }
+
   return (
     <div className="flex flex-col gap-xl">
       <div className="flex flex-wrap items-start justify-between gap-base border-b border-outline pb-lg">
@@ -330,27 +419,204 @@ export function VendorsManager({
             Vendors
           </p>
           <h1 className="font-editorial text-[32px] font-medium leading-[38px] text-on-surface md:text-[38px] md:leading-[44px]">
-            My Vendors
+            Vendors
           </h1>
           <p className="mt-xs text-sm leading-[22px] text-on-surface-secondary">
-            Keep booked photographers, caterers, venues, and agreed costs in one directory.
+            Manage booked vendors and discover local wedding services near your celebration.
           </p>
         </div>
 
         <div className="flex flex-wrap gap-sm">
-          <Button
-            variant="outline"
-            size="sm"
-            isLoading={loadingList}
-            onClick={() =>
-              void fetchVendors({ ...filters, includeArchived: !filters.includeArchived }, 1)
-            }
-          >
-            {filters.includeArchived ? "Hide Archived" : "Show Archived"}
-          </Button>
-          <Button onClick={openCreate}>Add Vendor</Button>
+          {activeTab === "directory" ? (
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                isLoading={loadingList}
+                onClick={() =>
+                  void fetchVendors({ ...filters, includeArchived: !filters.includeArchived }, 1)
+                }
+              >
+                {filters.includeArchived ? "Hide Archived" : "Show Archived"}
+              </Button>
+              <Button onClick={openCreate}>Add Vendor</Button>
+            </>
+          ) : null}
         </div>
       </div>
+
+      {/* View tabs */}
+      <div role="tablist" aria-label="Vendor views" className="flex gap-xs border-b border-outline">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "directory"}
+          onClick={() => {
+            setActiveTab("directory");
+            setFormError(null);
+          }}
+          className={`min-h-[44px] cursor-pointer border-b-2 px-base text-sm font-medium transition-colors duration-[120ms] ease-out ${
+            activeTab === "directory"
+              ? "border-primary text-primary"
+              : "border-transparent text-on-surface-secondary hover:text-on-surface"
+          }`}
+        >
+          My Vendors
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "discover"}
+          onClick={() => {
+            setActiveTab("discover");
+            setFormError(null);
+            setFormOpen(false);
+          }}
+          className={`min-h-[44px] cursor-pointer border-b-2 px-base text-sm font-medium transition-colors duration-[120ms] ease-out ${
+            activeTab === "discover"
+              ? "border-primary text-primary"
+              : "border-transparent text-on-surface-secondary hover:text-on-surface"
+          }`}
+        >
+          Discover Vendors
+        </button>
+      </div>
+
+      {activeTab === "discover" ? (
+        <section className="flex flex-col gap-lg">
+          <form
+            onSubmit={handleDiscoverSearch}
+            className="grid grid-cols-1 gap-base rounded-md border border-outline bg-surface-elevated p-base md:grid-cols-12 md:items-end"
+          >
+            <SelectField
+              label="Category"
+              name="discoverCategory"
+              options={CATEGORY_OPTIONS}
+              wrapperClassName="md:col-span-3"
+              value={discoverCategory}
+              onChange={(event) => setDiscoverCategory(event.target.value as VendorCategory)}
+            />
+            <InputField
+              label="Keyword (optional)"
+              type="search"
+              placeholder="e.g. banquet, florist"
+              wrapperClassName="md:col-span-4"
+              value={discoverQuery}
+              onChange={(event) => setDiscoverQuery(event.target.value)}
+            />
+            <InputField
+              label="City or location"
+              type="text"
+              placeholder="Udaipur"
+              wrapperClassName="md:col-span-3"
+              value={discoverLocation}
+              onChange={(event) => setDiscoverLocation(event.target.value)}
+            />
+            <Button
+              type="submit"
+              isLoading={discoverLoading}
+              className="md:col-span-2"
+            >
+              Search
+            </Button>
+          </form>
+
+          {formError ? (
+            <div
+              role="alert"
+              className="rounded-sm border border-error/30 bg-error-subtle px-md py-sm text-sm leading-[22px] text-on-error-subtle"
+            >
+              {formError}
+            </div>
+          ) : null}
+
+          {statusMessage ? (
+            <div
+              role="status"
+              className="rounded-sm border border-success/30 bg-success-subtle px-md py-sm text-sm leading-[22px] text-on-success-subtle"
+            >
+              {statusMessage}
+            </div>
+          ) : null}
+
+          {!discoverHasSearched ? (
+            <EmptyState
+              title="Discover local vendors"
+              description="Search OpenStreetMap listings by category and city to quickly add venues, caterers, and services to your directory."
+            />
+          ) : discoverResults.length === 0 ? (
+            <EmptyState
+              title="No matching places found"
+              description="Try a broader keyword or nearby city name, or add the vendor manually in My Vendors."
+            />
+          ) : (
+            <div className="flex flex-col gap-base">
+              <div className="flex flex-wrap items-center justify-between gap-sm text-[13px] text-on-surface-secondary">
+                <span>
+                  Showing {discoverResults.length}{" "}
+                  {discoverResults.length === 1 ? "result" : "results"}
+                  {discoverLocationUsed ? ` near ${discoverLocationUsed}` : ""}
+                </span>
+                <span>Data © OpenStreetMap contributors</span>
+              </div>
+              <div className="grid grid-cols-1 gap-base md:grid-cols-2">
+                {discoverResults.map((place) => (
+                  <article
+                    key={place.externalPlaceId}
+                    className="flex flex-col justify-between gap-base rounded-md border border-outline bg-surface-elevated p-lg"
+                  >
+                    <div className="flex flex-col gap-xs">
+                      <div className="flex flex-wrap items-start justify-between gap-sm">
+                        <h3 className="text-base font-semibold leading-6 text-on-surface">
+                          {place.name}
+                        </h3>
+                        <Badge variant="primary">{CATEGORY_LABELS[discoverCategory]}</Badge>
+                      </div>
+                      {place.address ? (
+                        <p className="text-sm leading-[22px] text-on-surface-secondary">
+                          {place.address}
+                        </p>
+                      ) : null}
+                      {place.phone ? (
+                        <p className="text-[13px] tabular-nums text-on-surface-secondary">
+                          Phone: {place.phone}
+                        </p>
+                      ) : null}
+                      {place.website ? (
+                        <a
+                          href={place.website}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="w-fit text-[13px] font-medium text-primary hover:underline"
+                        >
+                          Visit Website
+                        </a>
+                      ) : null}
+                    </div>
+                    <div className="border-t border-outline pt-sm">
+                      {place.alreadySaved ? (
+                        <Badge variant="success" dot>
+                          Saved in My Vendors
+                        </Badge>
+                      ) : (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          isLoading={savingPlaceId === place.externalPlaceId}
+                          onClick={() => void handleSaveDiscovered(place)}
+                        >
+                          Add to My Vendors
+                        </Button>
+                      )}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+      ) : (
+        <>
 
       {/* Search & filters */}
       <div className="grid grid-cols-1 gap-base rounded-md border border-outline bg-surface-elevated p-base md:grid-cols-12 md:items-end">
@@ -750,6 +1016,8 @@ export function VendorsManager({
               </div>
             </div>
           ) : null}
+        </>
+      )}
         </>
       )}
     </div>

@@ -20,7 +20,7 @@ export const VENDOR_CATEGORIES = [
 ] as const;
 export type VendorCategory = (typeof VENDOR_CATEGORIES)[number];
 
-export const VENDOR_SOURCES = ["MANUAL", "GOOGLE_PLACES"] as const;
+export const VENDOR_SOURCES = ["MANUAL", "GOOGLE_PLACES", "OPENSTREETMAP"] as const;
 export type VendorSource = (typeof VENDOR_SOURCES)[number];
 
 export interface VendorDocument {
@@ -38,6 +38,7 @@ export interface VendorDocument {
   notes: string | null;
   source: VendorSource;
   googlePlaceId: string | null;
+  externalPlaceId: string | null;
   archivedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
@@ -61,6 +62,7 @@ const vendorSchema = new Schema<VendorDocument>(
     notes: { type: String, trim: true, maxlength: 2000, default: null },
     source: { type: String, enum: VENDOR_SOURCES, required: true, default: "MANUAL" },
     googlePlaceId: { type: String, trim: true, maxlength: 200, default: null },
+    externalPlaceId: { type: String, trim: true, maxlength: 120, default: null },
     archivedAt: { type: Date, default: null },
   },
   { timestamps: true, collection: "vendors" },
@@ -74,6 +76,13 @@ vendorSchema.index(
   {
     unique: true,
     partialFilterExpression: { googlePlaceId: { $type: "string" } },
+  },
+);
+vendorSchema.index(
+  { weddingId: 1, externalPlaceId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { externalPlaceId: { $type: "string" } },
   },
 );
 

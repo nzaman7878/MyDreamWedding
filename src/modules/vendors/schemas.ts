@@ -161,6 +161,24 @@ export const listVendorsQuerySchema = z.object({
     .optional(),
 });
 
+export const discoverVendorsQuerySchema = z.object({
+  category: z.enum(VENDOR_CATEGORIES, { error: "Select a valid vendor category" }).default("VENUE"),
+  query: z.string().trim().max(120, "Search term must be 120 characters or fewer").optional(),
+  location: z.string().trim().max(120, "Location must be 120 characters or fewer").optional(),
+});
+
+export const saveDiscoveredVendorSchema = z
+  .object({
+    externalPlaceId: z
+      .string()
+      .trim()
+      .regex(/^osm:(node|way|relation):\d+$/, "Invalid OpenStreetMap place ID"),
+    category: z.enum(VENDOR_CATEGORIES, { error: "Select a valid vendor category" }),
+  })
+  .strict();
+
 export type CreateVendorInput = z.output<typeof createVendorSchema>;
 export type UpdateVendorInput = z.output<typeof updateVendorSchema>;
 export type ListVendorsQuery = z.output<typeof listVendorsQuerySchema>;
+export type DiscoverVendorsQuery = z.output<typeof discoverVendorsQuerySchema>;
+export type SaveDiscoveredVendorInput = z.output<typeof saveDiscoveredVendorSchema>;

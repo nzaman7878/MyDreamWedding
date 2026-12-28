@@ -4,6 +4,7 @@ import { VendorsManager } from "@/components/vendors/vendors-manager";
 import { listEvents } from "@/modules/events/service";
 import { listVendors } from "@/modules/vendors/service";
 import { getServerWorkspaceContext } from "@/modules/wedding/server";
+import { getWeddingById } from "@/modules/wedding/service";
 
 export const metadata: Metadata = {
   title: "My Vendors — MyDreamWedding",
@@ -20,16 +21,21 @@ export default async function VendorsPage() {
     redirect("/onboarding/create-wedding");
   }
 
-  const [events, vendorList] = await Promise.all([
+  const [events, vendorList, wedding] = await Promise.all([
     listEvents(workspace.context.weddingId, { includeArchived: false }),
     listVendors(workspace.context.weddingId, { page: 1, limit: 20, includeArchived: false }),
+    getWeddingById(workspace.context.weddingId),
   ]);
+
+  const defaultLocation =
+    [wedding.location.city, wedding.location.state].filter(Boolean).join(", ") || null;
 
   return (
     <VendorsManager
       initialVendors={vendorList.data}
       initialPagination={vendorList.pagination}
       activeEvents={events.map((e) => ({ id: e.id, name: e.name }))}
+      defaultLocation={defaultLocation}
     />
   );
 }

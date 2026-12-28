@@ -158,7 +158,7 @@ Use **Phase 01** through **Phase 41** for day-to-day work. The original PRD stag
   **Verify** — Reconcile totals with fixtures after edits, deletion and filters across two weddings.<br>
   **Commit** — `feat(expenses): summarize spending by category`
 
-- [ ] **Phase 27 — Vendor discovery**<br>
+- [x] **Phase 27 — Vendor discovery**<br>
   Add backend OpenStreetMap (Nominatim / Overpass API) proxy, search limits, discovery tab and save-from-place flow (no API key required).<br>
   **Verify** — Mock empty results, duplicate saves, throttling and outages. Verify compliant `User-Agent` and server-only calls.<br>
   **Commit** — `feat(vendors): discover and save OpenStreetMap vendors`

@@ -23,6 +23,7 @@ const SAMPLE_VENDOR: VendorSummary = {
   notes: null,
   source: "MANUAL",
   googlePlaceId: null,
+  externalPlaceId: null,
   archivedAt: null,
   createdAt: "2026-12-27T10:00:00.000Z",
   updatedAt: "2026-12-27T10:00:00.000Z",
@@ -130,5 +131,86 @@ describe("VendorsManager", () => {
       expect(screen.getByText("Read-only")).toBeTruthy();
     });
     expect(String(fetchMock.mock.calls[2]?.[0])).toContain("includeArchived=true");
+  });
+
+  test("discovers OpenStreetMap vendors and saves one to My Vendors", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            data: {
+              locationUsed: "Udaipur, Rajasthan",
+              results: [
+                {
+                  externalPlaceId: "osm:way:555",
+                  name: "Lakeview Palace Lawn",
+                  address: "Udaipur, Rajasthan, India",
+                  phone: "+91 294 5550100",
+                  email: null,
+                  website: "https://lakeview.example/",
+                  alreadySaved: false,
+                },
+              ],
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            data: {
+              ...SAMPLE_VENDOR,
+              id: "v-osm-1",
+              name: "Lakeview Palace Lawn",
+              category: "VENUE",
+              source: "OPENSTREETMAP",
+              externalPlaceId: "osm:way:555",
+            },
+          }),
+          { status: 201, headers: { "Content-Type": "application/json" } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            data: [],
+            pagination: { page: 1, limit: 20, total: 0, totalPages: 1 },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      );
+
+    render(
+      <VendorsManager
+        initialVendors={[]}
+        initialPagination={{ page: 1, limit: 20, total: 0, totalPages: 1 }}
+        activeEvents={[]}
+        defaultLocation="Udaipur, Rajasthan"
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("tab", { name: "Discover Vendors" }));
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+
+    await waitFor(() => {
+      expect(screen.getByText("Lakeview Palace Lawn")).toBeTruthy();
+      expect(screen.getByText("Data © OpenStreetMap contributors")).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Add to My Vendors" }));
+
+    await waitFor(() => {
+      expect(screen.getByText("Saved in My Vendors")).toBeTruthy();
+      expect(screen.getByText('Added "Lakeview Palace Lawn" to My Vendors.')).toBeTruthy();
+    });
+
+    expect(String(fetchMock.mock.calls[0]?.[0])).toContain("/api/vendors/discover?");
+    expect(fetchMock.mock.calls[1]?.[0]).toBe("/api/vendors/from-place");
+    expect(JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body))).toEqual({
+      externalPlaceId: "osm:way:555",
+      category: "VENUE",
+    });
   });
 });

@@ -1,10 +1,16 @@
 import "server-only";
 import { Types } from "mongoose";
 import { getEventModel } from "@/modules/events/models";
+import { getWeddingModel } from "@/modules/wedding/models";
 import { connectDB } from "@/server/db/mongoose";
 import { conflictError, notFoundError, validationError } from "@/server/http/errors";
 import { buildPagePagination, getPageSkip } from "@/server/http/pagination";
 import { type PagePagination } from "@/server/http/response";
+import {
+  type DiscoveredVendorPlace,
+  lookupOsmVendorById,
+  searchOsmVendors,
+} from "@/server/places/osm";
 import {
   type VendorCategory,
   type VendorDocument,
@@ -13,7 +19,9 @@ import {
 } from "./models";
 import {
   type CreateVendorInput,
+  type DiscoverVendorsQuery,
   type ListVendorsQuery,
+  type SaveDiscoveredVendorInput,
   type UpdateVendorInput,
 } from "./schemas";
 
@@ -38,6 +46,7 @@ export interface VendorSummary {
   notes: string | null;
   source: VendorSource;
   googlePlaceId: string | null;
+  externalPlaceId: string | null;
   archivedAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -115,6 +124,7 @@ async function hydrateVendors(
       notes: doc.notes,
       source: doc.source,
       googlePlaceId: doc.googlePlaceId,
+      externalPlaceId: doc.externalPlaceId ?? null,
       archivedAt: doc.archivedAt ? doc.archivedAt.toISOString() : null,
       createdAt: doc.createdAt.toISOString(),
       updatedAt: doc.updatedAt.toISOString(),
@@ -188,6 +198,7 @@ export async function createVendor(
     notes: input.notes ?? null,
     source: "MANUAL",
     googlePlaceId: null,
+    externalPlaceId: null,
     archivedAt: null,
   });
 
@@ -308,4 +319,117 @@ export async function getVendorCountForDashboard(weddingId: string): Promise<num
     weddingId: new Types.ObjectId(weddingId),
     archivedAt: null,
   });
+}
+
+function isDuplicateKeyError(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    (error as { code?: unknown }).code === 11000
+  );
+}
+
+export async function discoverVendorsForWedding(
+  weddingId: string,
+  query: DiscoverVendorsQuery,
+): Promise<{
+  results: Array<DiscoveredVendorPlace & { alreadySaved: boolean }>;
+  locationUsed: string | null;
+}> {
+  await connectDB();
+  const Wedding = getWeddingModel();
+  const Vendor = getVendorModel();
+  const weddingObjectId = new Types.ObjectId(weddingId);
+
+  let locationLabel = query.location?.trim() || null;
+  if (!locationLabel) {
+    const wedding = await Wedding.findOne({ _id: weddingObjectId, deletedAt: null })
+      .select("location.city location.state location.country")
+      .lean();
+    const parts = [
+      wedding?.location?.city,
+      wedding?.location?.state,
+      wedding?.location?.country,
+    ].filter((part): part is string => Boolean(part && part.trim()));
+    locationLabel = parts.length > 0 ? parts.join(", ") : null;
+  }
+
+  const places = await searchOsmVendors({
+    category: query.category,
+    query: query.query,
+    locationLabel,
+    limit: 10,
+  });
+
+  if (places.length === 0) {
+    return { results: [], locationUsed: locationLabel };
+  }
+
+  const existing = await Vendor.find({
+    weddingId: weddingObjectId,
+    externalPlaceId: { $in: places.map((p) => p.externalPlaceId) },
+  })
+    .select("externalPlaceId")
+    .lean();
+  const savedSet = new Set(existing.map((e) => e.externalPlaceId));
+
+  return {
+    results: places.map((place) => ({
+      ...place,
+      alreadySaved: savedSet.has(place.externalPlaceId),
+    })),
+    locationUsed: locationLabel,
+  };
+}
+
+export async function saveDiscoveredVendor(
+  weddingId: string,
+  input: SaveDiscoveredVendorInput,
+): Promise<VendorSummary> {
+  await connectDB();
+  const Vendor = getVendorModel();
+  const weddingObjectId = new Types.ObjectId(weddingId);
+
+  // Check duplicate before hitting external lookup
+  const existing = await Vendor.exists({
+    weddingId: weddingObjectId,
+    externalPlaceId: input.externalPlaceId,
+  });
+  if (existing) {
+    throw conflictError("This vendor is already saved in your directory.");
+  }
+
+  const place = await lookupOsmVendorById(input.externalPlaceId);
+  if (!place) {
+    throw notFoundError("Vendor place could not be found on OpenStreetMap.");
+  }
+
+  try {
+    const created = await Vendor.create({
+      weddingId: weddingObjectId,
+      name: place.name,
+      category: input.category,
+      contactPerson: null,
+      phone: place.phone,
+      email: place.email,
+      address: place.address,
+      website: place.website,
+      totalAgreedCostPaise: null,
+      eventIds: [],
+      notes: null,
+      source: "OPENSTREETMAP",
+      googlePlaceId: null,
+      externalPlaceId: place.externalPlaceId,
+      archivedAt: null,
+    });
+
+    const [hydrated] = await hydrateVendors(weddingObjectId, [created]);
+    return hydrated!;
+  } catch (error) {
+    if (isDuplicateKeyError(error)) {
+      throw conflictError("This vendor is already saved in your directory.");
+    }
+    throw error;
+  }
 }

@@ -80,9 +80,11 @@ export default async function DashboardPage() {
                 Upcoming Events
               </h2>
               <Link href="/app/events" className="text-xs font-medium text-primary hover:underline">
-                {overview.summary.events > 0
-                  ? `View all ${overview.summary.events} events`
-                  : "Manage events"}
+                {overview.summary.events === 1
+                  ? "View 1 event"
+                  : overview.summary.events > 1
+                    ? `View all ${overview.summary.events} events`
+                    : "Manage events"}
               </Link>
             </div>
             {overview.upcomingEvents.length === 0 ? (

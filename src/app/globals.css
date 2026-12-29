@@ -97,6 +97,34 @@
   }
 }
 
+@layer utilities {
+  /* Tailwind v4 resolves --spacing-{size} into max-w-{size}; keep standard container widths. */
+  .max-w-xs {
+    max-width: 20rem;
+  }
+  .max-w-sm {
+    max-width: 24rem;
+  }
+  .max-w-md {
+    max-width: 28rem;
+  }
+  .max-w-lg {
+    max-width: 32rem;
+  }
+  .max-w-xl {
+    max-width: 36rem;
+  }
+  .max-w-2xl {
+    max-width: 42rem;
+  }
+  .max-w-3xl {
+    max-width: 48rem;
+  }
+  .max-w-4xl {
+    max-width: 56rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -224,7 +224,7 @@ Use **Phase 01** through **Phase 41** for day-to-day work. The original PRD stag
   **Verify** — Require a passing case for each allowed role and a denial case per restricted operation. Check worker authentication.<br>
   **Commit** — `test(security): enforce tenant and guest access boundaries`
 
-- [ ] **Phase 39 — Responsive and accessibility QA**<br>
+- [x] **Phase 39 — Responsive and accessibility QA**<br>
   Exercise all screens at 390, 768 and 1280 px. Check keyboard flow, reduced motion, labels, 44 px targets and long names.<br>
   **Verify** — Run browser regressions and record manual Stitch comparisons. Resolve clipping and focus defects.<br>
   **Commit** — `test(ui): cover responsive and accessible wedding workflows`

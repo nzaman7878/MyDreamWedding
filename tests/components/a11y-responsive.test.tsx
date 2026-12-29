@@ -36,10 +36,14 @@ function walkTsxFiles(dir: string): string[] {
 }
 
 describe("Phase 39 — Responsive and accessibility checks", () => {
-  test("globals.css enforces reduced motion and visible keyboard focus outlines", () => {
+  test("globals.css enforces reduced motion, visible focus outlines, and full max-w container scale", () => {
     const css = readFileSync(path.join(process.cwd(), "src", "app", "globals.css"), "utf8");
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
     expect(css).toContain(":focus-visible");
+    expect(css).toContain(".max-w-md");
+    expect(css).toContain("max-width: 28rem;");
+    expect(css).toContain(".max-w-4xl");
+    expect(css).toContain("max-width: 56rem;");
   });
 
   test("no component uses sub-44px min-h interactive target classes", () => {

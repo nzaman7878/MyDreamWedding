@@ -155,8 +155,14 @@ export function WorkspaceShell({
   const wasOpenRef = useRef(false);
 
   const visibleNavItems = NAV_ITEMS.filter((item) => !item.adminOnly || role === "ADMIN");
+  function isNavItemActive(href: string): boolean {
+    if (href === "/app") return pathname === "/app";
+    return pathname === href || pathname.startsWith(`${href}/`);
+  }
   const activeLabel =
-    visibleNavItems.find((item) => item.href === pathname)?.label ?? "Workspace";
+    pathname === "/app/photos/qr"
+      ? "Guest Gallery & QR"
+      : (visibleNavItems.find((item) => isNavItemActive(item.href))?.label ?? "Workspace");
 
   useEffect(() => {
     if (drawerOpen) {
@@ -195,7 +201,7 @@ export function WorkspaceShell({
           Workspace
         </p>
         {visibleNavItems.filter((item) => item.section === "Workspace").map((item) => {
-          const active = pathname === item.href;
+          const active = isNavItemActive(item.href);
           return (
             <Link
               key={item.href}
@@ -221,7 +227,7 @@ export function WorkspaceShell({
           Settings
         </p>
         {visibleNavItems.filter((item) => item.section === "Settings").map((item) => {
-          const active = pathname === item.href;
+          const active = isNavItemActive(item.href);
           return (
             <Link
               key={item.href}

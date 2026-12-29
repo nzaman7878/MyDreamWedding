@@ -54,7 +54,7 @@ function WorkspacePreview() {
           </div>
           <Badge variant="primary">42 days to go</Badge>
         </div>
-        <dl className="my-lg grid grid-cols-2 gap-sm tabular-nums sm:gap-base md:grid-cols-4">
+        <dl className="my-lg grid grid-cols-2 gap-sm tabular-nums sm:gap-base lg:grid-cols-4">
           {metrics.map(([label, value]) => (
             <div key={label} className="rounded-default border border-outline bg-surface p-md sm:p-base">
               <dt className="text-xs font-medium text-on-surface-secondary">{label}</dt>

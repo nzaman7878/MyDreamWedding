@@ -160,7 +160,7 @@ export function WebsiteSettingsManager({
       ) : null}
 
       <section className="flex flex-col gap-base rounded-md border border-outline bg-surface-elevated p-lg">
-        <div className="flex flex-wrap items-end gap-sm">
+        <div className="flex flex-wrap items-start gap-sm">
           <InputField
             label="Stable public website URL"
             name="publicUrl"
@@ -171,7 +171,11 @@ export function WebsiteSettingsManager({
             hint="System-managed address — stays the same even if names or dates change."
             onFocus={(event) => event.currentTarget.select()}
           />
-          <Button variant="outline" onClick={() => void handleCopyUrl()} className="shrink-0">
+          <Button
+            variant="outline"
+            onClick={() => void handleCopyUrl()}
+            className="shrink-0 sm:mt-[20px]"
+          >
             {copied ? "Link Copied" : "Copy Link"}
           </Button>
           {settings.isPublished ? (
@@ -179,7 +183,7 @@ export function WebsiteSettingsManager({
               href={settings.publicUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-sm bg-primary px-lg py-md text-sm font-medium text-on-primary transition-colors duration-[120ms] ease-out hover:bg-primary-hover"
+              className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-sm bg-primary px-lg py-md text-sm font-medium text-on-primary transition-colors duration-[120ms] ease-out hover:bg-primary-hover sm:mt-[20px]"
             >
               Open Live Site
             </a>

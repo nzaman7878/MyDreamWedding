@@ -122,10 +122,10 @@ export function GalleryQrManager({
           <p className="mb-xs text-xs font-medium uppercase leading-4 tracking-[0.14em] text-on-surface-secondary">
             Memories
           </p>
-          <h1 className="font-editorial text-[32px] font-medium leading-[38px] text-on-surface md:text-[38px] md:leading-[44px]">
+          <h1 className="font-editorial text-[32px] font-medium leading-[44px] text-on-surface md:text-[38px] md:leading-[50px]">
             Guest Gallery &amp; QR Card
           </h1>
-          <p className="mt-xs text-sm leading-[22px] text-on-surface-secondary">
+          <p className="mt-sm text-sm leading-[22px] text-on-surface-secondary">
             Share a private link or print a table QR code so guests can view and contribute ceremony photos without creating an account.
           </p>
         </div>

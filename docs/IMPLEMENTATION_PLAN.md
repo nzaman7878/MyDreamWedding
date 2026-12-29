@@ -219,7 +219,7 @@ Use **Phase 01** through **Phase 41** for day-to-day work. The original PRD stag
 
 ### Milestone 7 — Release readiness
 
-- [ ] **Phase 38 — Access regression suite**<br>
+- [x] **Phase 38 — Access regression suite**<br>
   Inventory all routes and run two-wedding role, session, public projection, CSRF, cache and logging checks.<br>
   **Verify** — Require a passing case for each allowed role and a denial case per restricted operation. Check worker authentication.<br>
   **Commit** — `test(security): enforce tenant and guest access boundaries`

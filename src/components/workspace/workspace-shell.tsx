@@ -273,6 +273,12 @@ export function WorkspaceShell({
 
   return (
     <div className="flex min-h-dvh bg-surface text-on-surface">
+      <a
+        href="#workspace-main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-base focus:top-base focus:z-50 focus:inline-flex focus:min-h-[44px] focus:items-center focus:rounded-sm focus:bg-primary focus:px-base focus:py-sm focus:text-sm focus:font-medium focus:text-on-primary"
+      >
+        Skip to main content
+      </a>
       {/* Desktop persistent sidebar (248px) */}
       <aside className="hidden min-h-dvh w-[248px] shrink-0 flex-col border-r border-outline bg-surface-elevated lg:flex">
         <div className="border-b border-outline px-lg py-lg">
@@ -392,7 +398,11 @@ export function WorkspaceShell({
           </div>
         ) : null}
 
-        <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col p-base lg:p-xl">
+        <main
+          id="workspace-main"
+          tabIndex={-1}
+          className="mx-auto flex w-full max-w-7xl flex-1 flex-col p-base focus:outline-none lg:p-xl"
+        >
           {children}
         </main>
       </div>

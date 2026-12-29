@@ -9,7 +9,7 @@ export function Table({ className, wrapperClassName, ...props }: TableProps) {
   return (
     <div
       className={cn(
-        "w-full overflow-x-auto rounded-md border border-outline bg-surface-elevated",
+        "w-full overflow-x-auto overscroll-x-contain rounded-md border border-outline bg-surface-elevated",
         wrapperClassName,
       )}
     >

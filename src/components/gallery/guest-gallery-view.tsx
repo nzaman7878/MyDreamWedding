@@ -316,7 +316,7 @@ export function GuestGalleryView({
                 value={uploadEventId}
                 onChange={(event) => setUploadEventId(event.target.value)}
               />
-              <label className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-sm bg-primary px-lg py-md text-sm font-medium text-on-primary transition-colors duration-[120ms] ease-out hover:bg-primary-hover">
+              <label className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-sm bg-primary px-lg py-md text-sm font-medium text-on-primary transition-colors duration-[120ms] ease-out hover:bg-primary-hover has-[:focus-visible]:outline-none has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-surface">
                 <input
                   type="file"
                   multiple

@@ -159,6 +159,7 @@ export function MemberInvitationsPanel({
             label="Email address"
             name="email"
             type="email"
+            autoComplete="email"
             placeholder="rohan@example.com"
             required
             wrapperClassName="md:col-span-6"

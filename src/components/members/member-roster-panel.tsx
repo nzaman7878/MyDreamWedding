@@ -175,13 +175,15 @@ export function MemberRosterPanel({
                 <TableCell>
                   {isAdmin ? (
                     <select
+                      id={`member-role-${member.membershipId}`}
+                      name={`member-role-${member.membershipId}`}
                       aria-label={`Role for ${member.user.name}`}
                       value={member.role}
                       disabled={busyId === member.membershipId}
                       onChange={(event) =>
                         handleRoleChange(member, event.target.value as "ADMIN" | "MANAGER")
                       }
-                      className="min-h-[40px] rounded-sm border border-outline-strong bg-surface-elevated px-sm py-xs text-sm text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50"
+                      className="min-h-[44px] rounded-sm border border-outline-strong bg-surface-elevated px-sm py-xs text-sm text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50"
                     >
                       <option value="ADMIN">Admin</option>
                       <option value="MANAGER">Manager</option>

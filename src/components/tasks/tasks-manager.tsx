@@ -744,13 +744,15 @@ export function TasksManager({
                     </TableCell>
                     <TableCell>
                       <select
+                        id={`task-status-${task.id}`}
+                        name={`task-status-${task.id}`}
                         aria-label={`Status for ${task.title}`}
                         value={task.status}
                         disabled={busyId === task.id}
                         onChange={(event) =>
                           void handleStatusChange(task, event.target.value as TaskStatus)
                         }
-                        className="min-h-[40px] rounded-sm border border-outline-strong bg-surface-elevated px-sm py-xs text-sm text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50"
+                        className="min-h-[44px] rounded-sm border border-outline-strong bg-surface-elevated px-sm py-xs text-sm text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50"
                       >
                         {STATUS_OPTIONS.map((opt) => (
                           <option key={opt.value} value={opt.value}>

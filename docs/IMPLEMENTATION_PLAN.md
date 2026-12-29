@@ -229,7 +229,7 @@ Use **Phase 01** through **Phase 41** for day-to-day work. The original PRD stag
   **Verify** — Run browser regressions and record manual Stitch comparisons. Resolve clipping and focus defects.<br>
   **Commit** — `test(ui): cover responsive and accessible wedding workflows`
 
-- [ ] **Phase 40 — End-to-end rehearsal**<br>
+- [x] **Phase 40 — End-to-end rehearsal**<br>
   Run two organisers and a guest through onboarding, planning, invitations, RSVP, spending, discovery, publishing, stream and QR upload.<br>
   **Verify** — Verify dashboard against persisted data, email recovery, index usage and bounded list queries with realistic fixtures.<br>
   **Commit** — `test(e2e): verify complete wedding workflows`

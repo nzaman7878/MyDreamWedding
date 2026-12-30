@@ -193,7 +193,7 @@ export function MemberInvitationsPanel({
             description="Invited family organisers will appear here until they accept or you revoke the link."
           />
         ) : (
-          <Table>
+          <Table className="records invitations" aria-label="Member invitations">
             <TableHead>
               <TableRow>
                 <TableHeaderCell>Email</TableHeaderCell>
@@ -218,6 +218,7 @@ export function MemberInvitationsPanel({
                     </Badge>
                   </TableCell>
                   <TableCell numeric>
+                    <span className="xl:hidden">Expires </span>
                     {formatWeddingDate(invite.expiresAt, timeZone)}
                   </TableCell>
                   <TableCell align="right">
@@ -225,6 +226,7 @@ export function MemberInvitationsPanel({
                       variant="outline"
                       size="sm"
                       isLoading={revokingId === invite.id}
+                      aria-label={`Revoke invitation for ${invite.email}`}
                       onClick={() => handleRevoke(invite.id, invite.email)}
                     >
                       Revoke

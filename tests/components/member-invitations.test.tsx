@@ -47,7 +47,7 @@ describe("MemberInvitationsPanel", () => {
       expect(screen.getByText("rohan@example.com")).toBeTruthy();
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Revoke" }));
+    fireEvent.click(screen.getByRole("button", { name: "Revoke invitation for rohan@example.com" }));
 
     await waitFor(() => {
       expect(screen.getByText("Revoked invitation for rohan@example.com.")).toBeTruthy();

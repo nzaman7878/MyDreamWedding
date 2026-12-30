@@ -51,7 +51,7 @@ describe("MemberRosterPanel", () => {
 
     expect(screen.getByText("Meera Kapoor")).toBeTruthy();
     expect(screen.queryByRole("combobox")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Remove / })).toBeNull();
   });
 
   test("allows Admin to change roles and remove members, surfacing LAST_ADMIN errors", async () => {
@@ -94,7 +94,8 @@ describe("MemberRosterPanel", () => {
       expect(screen.getByText("Updated Rohan Kapoor's role to Admin.")).toBeTruthy();
     });
 
-    const removeButtons = screen.getAllByRole("button", { name: "Remove" });
+    const removeButtons = screen.getAllByRole("button", { name: /^Remove / });
+    expect(removeButtons[0]?.getAttribute("aria-label")).toBe("Remove Meera Kapoor");
     fireEvent.click(removeButtons[0]!);
     expect(await screen.findByText("A wedding must have at least one Admin.")).toBeTruthy();
 

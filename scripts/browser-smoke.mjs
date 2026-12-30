@@ -65,7 +65,7 @@ try {
   await seed("expenses", { title: "Palace venue booking", category: "VENUE",
     amountPaise: 15000000, expenseDate: "2026-12-10" });
 
-  for (const width of [390, 768, 1280]) {
+  for (const width of [320, 390, 768, 1280]) {
     await page.setViewportSize({ width, height: 844 });
     for (const suffix of ["", "/guests", "/tasks", "/events", "/vendors", "/expenses", "/photos",
       "/photos/qr", "/settings/members", "/settings/wedding", "/website", "/livestream"]) {
@@ -79,6 +79,11 @@ try {
         return document.documentElement.scrollWidth - window.innerWidth;
       });
       assert.ok(overflow <= 1, path + " overflows by " + overflow + "px at " + width);
+      if (suffix === "/settings/members") {
+        const fits = await page.locator("table").evaluateAll(tables => tables.length > 0 &&
+          tables.every(table => table.scrollWidth <= table.parentElement.clientWidth + 1));
+        assert.ok(fits, "Member controls require horizontal scrolling at " + width);
+      }
       if (["/guests", "/expenses", "/tasks", "/vendors"].includes(suffix)) {
         const metrics = await page.locator("table").evaluate(table => ({
           top: table.getBoundingClientRect().top,

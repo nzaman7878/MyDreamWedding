@@ -148,7 +148,7 @@ export function MemberRosterPanel({
         </div>
       ) : null}
 
-      <Table>
+      <Table className="records members" aria-label="Wedding members">
         <TableHead>
           <TableRow>
             <TableHeaderCell>Member</TableHeaderCell>
@@ -194,13 +194,14 @@ export function MemberRosterPanel({
                     </Badge>
                   )}
                 </TableCell>
-                <TableCell numeric>{formatWeddingDate(member.joinedAt, timeZone)}</TableCell>
+                <TableCell numeric><span className="xl:hidden">Joined </span>{formatWeddingDate(member.joinedAt, timeZone)}</TableCell>
                 {isAdmin ? (
                   <TableCell align="right">
                     <Button
                       variant="outline"
                       size="sm"
                       isLoading={busyId === member.membershipId}
+                      aria-label={`Remove ${member.user.name}`}
                       onClick={() => handleRemove(member)}
                     >
                       Remove

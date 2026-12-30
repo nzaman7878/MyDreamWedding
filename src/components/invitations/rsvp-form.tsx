@@ -163,8 +163,10 @@ export function RsvpForm({ token, initialGuest, onCapacityChange }: RsvpFormProp
 
   return (
     <section
+      id="reply"
+      tabIndex={-1}
       aria-labelledby="invitation-rsvp-heading"
-      className="flex flex-col gap-base rounded-md border border-outline bg-surface p-base sm:p-lg"
+      className="flex flex-col gap-base scroll-mt-lg border-t border-accent pt-lg"
     >
       <div className="flex flex-wrap items-center justify-between gap-sm">
         <h2

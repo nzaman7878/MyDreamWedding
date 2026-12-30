@@ -1,5 +1,6 @@
 "use client";
 
+import { Monogram } from "@/components/ui/monogram";
 import Link from "next/link";
 import { useState } from "react";
 import { Badge, Button, Card } from "@/components/ui";
@@ -7,6 +8,7 @@ import type { GallerySettingsData } from "@/modules/gallery/service";
 
 export interface GalleryQrManagerProps {
   weddingTitle: string;
+  couple?: { groomName: string; brideName: string };
   weddingDateLabel: string;
   cityLabel: string | null;
   initialSettings: GallerySettingsData;
@@ -18,6 +20,7 @@ interface ErrorPayload {
 
 export function GalleryQrManager({
   weddingTitle,
+  couple,
   weddingDateLabel,
   cityLabel,
   initialSettings,
@@ -302,8 +305,9 @@ export function GalleryQrManager({
           aria-label="Printable wedding QR card"
           className="flex flex-col items-center rounded-md border border-accent/50 bg-[#F8F7F2] px-lg py-xl text-center print:border-outline"
         >
-          <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-accent">
-            Capture Every Moment
+          {couple && <Monogram {...couple} />}
+          <p className="mt-md text-sm font-medium text-primary">
+            Share your photographs
           </p>
           <h2 className="mt-sm font-editorial text-[32px] font-medium leading-[38px] text-on-surface">
             {weddingTitle}
@@ -319,7 +323,7 @@ export function GalleryQrManager({
               alt={`QR code for ${weddingTitle} private photo gallery`}
               width={240}
               height={240}
-              className="h-[240px] w-[240px] object-contain"
+              className="aspect-square h-auto w-[240px] max-w-full object-contain"
             />
           </div>
 

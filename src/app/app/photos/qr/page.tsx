@@ -30,6 +30,7 @@ export default async function GalleryQrPage() {
   return (
     <GalleryQrManager
       weddingTitle={weddingTitle}
+      couple={{ brideName: wedding.brideName, groomName: wedding.groomName }}
       weddingDateLabel={formatWeddingDate(wedding.weddingDate, wedding.timeZone)}
       cityLabel={wedding.location.city}
       initialSettings={settings}

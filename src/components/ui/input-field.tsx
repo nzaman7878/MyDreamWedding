@@ -27,10 +27,10 @@ function FieldChrome({
   className,
 }: FieldChromeProps) {
   return (
-    <div className={cn("flex flex-col gap-xs", className)}>
+    <div className={cn("flex min-w-0 flex-col gap-xs", className)}>
       <label
         htmlFor={htmlFor}
-        className="text-xs font-medium leading-4 tracking-[0.015em] text-on-surface"
+        className="text-sm font-medium leading-5 text-on-surface"
       >
         {label}
         {required ? (
@@ -41,11 +41,11 @@ function FieldChrome({
       </label>
       {children}
       {error ? (
-        <p id={errorId} role="alert" className="text-[13px] leading-5 text-error">
+        <p id={errorId} role="alert" className="text-sm leading-5 text-error">
           {error}
         </p>
       ) : hint ? (
-        <p id={hintId} className="text-[13px] leading-5 text-on-surface-secondary">
+        <p id={hintId} className="text-sm leading-5 text-on-surface-secondary">
           {hint}
         </p>
       ) : null}
@@ -54,7 +54,7 @@ function FieldChrome({
 }
 
 const controlBaseClasses =
-  "w-full min-h-[44px] rounded-sm border bg-surface-elevated px-md py-sm text-sm leading-[22px] text-on-surface placeholder:text-on-surface-secondary transition-colors duration-[120ms] ease-out focus:outline-none focus:ring-1 disabled:cursor-not-allowed disabled:bg-surface-muted disabled:opacity-60";
+  "w-full min-h-[44px] rounded-sm border bg-surface-elevated px-md py-sm text-base leading-[22px] lg:text-[15px] text-on-surface placeholder:text-on-surface-secondary transition-colors duration-[120ms] ease-out focus:outline-none focus:ring-1 disabled:cursor-not-allowed disabled:bg-surface-muted disabled:opacity-60";
 
 function getControlStateClasses(hasError: boolean): string {
   return hasError

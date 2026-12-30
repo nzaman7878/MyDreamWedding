@@ -58,7 +58,7 @@ export function TableHeaderCell({
     <th
       scope={scope}
       className={cn(
-        "px-base py-md text-xs font-medium leading-4 tracking-[0.015em] text-on-surface-secondary",
+        "px-base py-md text-sm font-medium leading-5 tracking-[0.015em] text-on-surface-secondary",
         align === "right" && "text-right",
         align === "center" && "text-center",
         className,
@@ -82,7 +82,7 @@ export function TableCell({
   return (
     <td
       className={cn(
-        "px-base py-md text-sm leading-[22px] text-on-surface-elevated",
+        "px-base py-md text-[15px] leading-[22px] text-on-surface-elevated",
         align === "right" && "text-right",
         align === "center" && "text-center",
         numeric && "tabular-nums",

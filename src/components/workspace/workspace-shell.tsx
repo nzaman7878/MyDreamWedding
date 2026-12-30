@@ -197,7 +197,7 @@ export function WorkspaceShell({
   const navContent = (onNavigate?: () => void) => (
     <nav aria-label="Workspace navigation" className="flex flex-1 flex-col gap-md overflow-y-auto px-md py-sm">
       <div className="flex flex-col">
-        <p className="px-md text-[11px] font-semibold uppercase leading-4 tracking-[0.08em] text-on-surface-secondary">
+        <p className="px-md text-xs font-semibold uppercase leading-4 tracking-[0.08em] text-on-surface-secondary">
           Workspace
         </p>
         {visibleNavItems.filter((item) => item.section === "Workspace").map((item) => {
@@ -209,7 +209,7 @@ export function WorkspaceShell({
               aria-current={active ? "page" : undefined}
               onClick={onNavigate}
               className={cn(
-                "flex min-h-[44px] items-center gap-md rounded-sm px-md py-sm text-sm font-medium leading-5 transition-colors duration-[120ms] ease-out",
+                "flex min-h-[44px] items-center gap-md rounded-sm px-md py-sm text-[15px] font-medium leading-5 transition-colors duration-[120ms] ease-out",
                 active
                   ? "bg-primary-subtle text-primary"
                   : "text-on-surface-secondary hover:bg-surface hover:text-on-surface",
@@ -223,7 +223,7 @@ export function WorkspaceShell({
       </div>
 
       <div className="flex flex-col">
-        <p className="px-md text-[11px] font-semibold uppercase leading-4 tracking-[0.08em] text-on-surface-secondary">
+        <p className="px-md text-xs font-semibold uppercase leading-4 tracking-[0.08em] text-on-surface-secondary">
           Settings
         </p>
         {visibleNavItems.filter((item) => item.section === "Settings").map((item) => {
@@ -235,7 +235,7 @@ export function WorkspaceShell({
               aria-current={active ? "page" : undefined}
               onClick={onNavigate}
               className={cn(
-                "flex min-h-[44px] items-center gap-md rounded-sm px-md py-sm text-sm font-medium leading-5 transition-colors duration-[120ms] ease-out",
+                "flex min-h-[44px] items-center gap-md rounded-sm px-md py-sm text-[15px] font-medium leading-5 transition-colors duration-[120ms] ease-out",
                 active
                   ? "bg-primary-subtle text-primary"
                   : "text-on-surface-secondary hover:bg-surface hover:text-on-surface",
@@ -261,7 +261,7 @@ export function WorkspaceShell({
         </div>
         <div className="min-w-0 flex-1">
           <p className="truncate text-xs font-medium leading-4 text-on-surface">{userName}</p>
-          <p className="text-[12px] leading-4 text-on-surface-secondary">
+          <p className="text-sm leading-5 text-on-surface-secondary">
             {role === "ADMIN" ? "Admin" : "Manager"}
           </p>
         </div>
@@ -302,7 +302,7 @@ export function WorkspaceShell({
             <p className="truncate text-xs font-semibold leading-4 text-on-surface">
               {weddingTitle}
             </p>
-            <p className="mt-0.5 truncate text-[12px] leading-4 tabular-nums text-on-surface-secondary">
+            <p className="mt-0.5 truncate text-sm leading-5 tabular-nums text-on-surface-secondary">
               {cityLabel ? `${weddingDateLabel} · ${cityLabel}` : weddingDateLabel}
             </p>
           </div>

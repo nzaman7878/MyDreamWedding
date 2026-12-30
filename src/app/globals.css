@@ -183,3 +183,16 @@
   .payments tbody td:nth-child(2) { grid-area: 2 / 2; text-align: right; }
   .payments tbody td:nth-child(3) { grid-area: 2 / 1; }
 }
+
+@media (width < 64rem) {
+  :is(input, select, textarea):not([type="checkbox"], [type="radio"], [type="file"]) {
+    font-size: 1rem;
+    min-width: 0;
+  }
+}
+#workspace-main :where(h1, h2, h3, p) { overflow-wrap: anywhere; }
+#workspace-main :where(input, select, textarea, button, a) { scroll-margin-block: 6rem; }
+@media print {
+  body:has([aria-label="Printable wedding QR card"]) :is(aside, header) { display: none; }
+  [aria-label="Printable wedding QR card"] { break-inside: avoid; }
+}

@@ -43,7 +43,7 @@ export function Badge({ children, variant = "neutral", dot = false, className }:
     <span
       role="status"
       className={cn(
-        "inline-flex items-center gap-xs rounded-sm px-sm py-xs text-xs font-semibold leading-4 tracking-[0.02em]",
+        "inline-flex items-center gap-xs rounded-sm px-sm py-xs text-[13px] font-semibold leading-4 tracking-[0.02em]",
         styles.container,
         className,
       )}
@@ -68,7 +68,7 @@ export function NumericBadge({ value, label, className }: NumericBadgeProps) {
       role="status"
       aria-label={label}
       className={cn(
-        "inline-flex h-6 min-w-6 items-center justify-center rounded-sm bg-surface-muted px-sm text-xs font-semibold leading-4 tabular-nums text-on-surface-muted",
+        "inline-flex h-6 min-w-6 items-center justify-center rounded-sm bg-surface-muted px-sm text-[13px] font-semibold leading-4 tabular-nums text-on-surface-muted",
         className,
       )}
     >

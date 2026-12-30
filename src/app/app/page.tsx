@@ -26,7 +26,7 @@ function formatCountdown(daysRemaining: number): { value: string; caption: strin
     return { value: "Today", caption: "is the wedding ceremony" };
   }
   return {
-    value: `${Math.abs(daysRemaining)} ${Math.abs(daysRemaining) === 1 ? "day" : "days"} ago`,
+    value: `${Math.abs(daysRemaining)} ${Math.abs(daysRemaining) === 1 ? "day" : "days"}`,
     caption: "since the wedding ceremony",
   };
 }
@@ -49,7 +49,13 @@ export default async function DashboardPage() {
 
   const { summary } = overview;
   const { tasks, rsvps } = summary;
-  const nextStep = !summary.events ? ["Plan your first ceremony", "/app/events"]
+  const checklist = overview.upcomingTasks.map(task => ({
+    ...task,
+    overdue: isTaskOverdue(task.dueDate, task.status as TaskStatus, wedding.timeZone),
+  }));
+  const hasOverdue = checklist.some(task => task.overdue);
+  const nextStep = hasOverdue ? ["Review overdue tasks", "#family-checklist"]
+    : !summary.events ? ["Plan your first ceremony", "/app/events"]
     : !summary.guests ? ["Start your guest list", "/app/guests"]
     : rsvps.pending ? [`Review ${rsvps.pending} pending RSVP${rsvps.pending === 1 ? "" : "s"}`, "/app/guests?pending=1"]
     : tasks.total > tasks.completed ? ["Review open tasks", "/app/tasks"]
@@ -74,7 +80,9 @@ export default async function DashboardPage() {
         <div className="max-sm:flex max-sm:w-full max-sm:flex-wrap max-sm:items-baseline max-sm:gap-x-sm max-sm:pr-[24%] sm:text-right">
           <p className="font-editorial text-3xl font-medium italic lining-nums sm:text-5xl">{countdownText.value}</p>
           <p className="text-sm text-surface-muted"><span className="max-sm:sr-only">{countdownText.caption}</span>
-            {countdown.daysRemaining > 0 && <span className="sm:hidden" aria-hidden="true">to go</span>}</p>
+            {countdown.daysRemaining !== 0 && (
+              <span className="sm:hidden" aria-hidden="true">{countdown.daysRemaining > 0 ? "to go" : "since the wedding"}</span>
+            )}</p>
         </div>
       </section>
 
@@ -92,7 +100,13 @@ export default async function DashboardPage() {
         <Link className="inline-flex min-h-11 items-center justify-between max-sm:w-full gap-lg rounded-sm bg-primary px-base text-sm font-semibold text-white hover:bg-primary-hover" href={nextStep[1]}>
           {nextStep[0]} <span aria-hidden="true">→</span>
         </Link>
-        <p className="text-sm text-on-surface-secondary tabular-nums">RSVPs · {rsvps.attending} attending · {rsvps.pending} pending · {rsvps.notAttending} declined</p>
+        <p className="text-sm text-on-surface-secondary tabular-nums">
+          RSVPs · {rsvps.attending} attending · {hasOverdue && rsvps.pending > 0 ? (
+            <Link className="inline-flex min-h-11 items-center text-primary underline underline-offset-4" href="/app/guests?pending=1">
+              {rsvps.pending} pending
+            </Link>
+          ) : `${rsvps.pending} pending`} · {rsvps.notAttending} declined
+        </p>
       </div>
       <div className="grid gap-xl lg:grid-cols-2">
           <section className="min-w-0">
@@ -128,7 +142,7 @@ export default async function DashboardPage() {
                     key={event.id}
                     className="flex items-center gap-base py-base"
                   >
-                    <time dateTime={event.startsAt} className="flex w-14 shrink-0 flex-col items-center border-r border-outline-strong pr-md text-primary">
+                    <time aria-label={formatWeddingDate(event.startsAt, wedding.timeZone)} dateTime={event.startsAt} className="flex w-14 shrink-0 flex-col items-center border-r border-outline-strong pr-md text-primary">
                       <span className="font-editorial text-3xl font-semibold leading-8 lining-nums">{formatWeddingDate(event.startsAt, wedding.timeZone).split(" ")[0]}</span>
                       <span className="text-sm">{formatWeddingDate(event.startsAt, wedding.timeZone).split(" ")[1]?.slice(0, 3)}</span>
                     </time>
@@ -147,7 +161,7 @@ export default async function DashboardPage() {
             )}
           </section>
 
-          <section className="min-w-0">
+          <section id="family-checklist" tabIndex={-1} className="min-w-0 scroll-mt-20">
             <div className="flex items-center justify-between gap-base border-b border-outline-strong pb-sm">
               <h2 className="font-editorial text-2xl sm:text-3xl font-semibold leading-8 text-on-surface">Family checklist</h2>
               <Link href="/app/tasks" className="inline-flex min-h-11 shrink-0 items-center text-sm font-medium text-primary hover:underline">
@@ -177,12 +191,8 @@ export default async function DashboardPage() {
               />
             ) : (
               <div className="divide-y divide-outline">
-                {overview.upcomingTasks.map((task) => {
-                  const overdue = isTaskOverdue(
-                    task.dueDate,
-                    task.status as TaskStatus,
-                    wedding.timeZone,
-                  );
+                {checklist.map((task) => {
+                  const { overdue } = task;
                   const priorityVariant =
                     task.priority === "HIGH"
                       ? "error"

@@ -35,6 +35,28 @@ describe("DashboardPage", () => {
     await expect(DashboardPage()).rejects.toThrow("NEXT_REDIRECT:/onboarding/create-wedding");
   });
 
+  test("prioritises overdue work without losing the pending RSVP shortcut", async () => {
+    getServerWorkspaceContextMock.mockResolvedValueOnce({
+      status: "authenticated", context: { weddingId: "w1" },
+    });
+    getDashboardOverviewMock.mockResolvedValueOnce({
+      wedding: { title: "Our wedding", weddingDate: "2027-02-14", timeZone: "Asia/Kolkata" },
+      countdown: { daysRemaining: 12 },
+      summary: {
+        events: 1, guests: 2, vendors: 1, totalExpensePaise: 0,
+        tasks: { completed: 0, total: 1 },
+        rsvps: { pending: 2, attending: 0, notAttending: 0, totalPeopleAttending: 0 },
+      },
+      upcomingEvents: [],
+      upcomingTasks: [{ id: "t", title: "Confirm venue", priority: "HIGH",
+        dueDate: "2001-02-01T12:00:00Z", status: "TODO" }],
+    });
+    render(await DashboardPage());
+    const link = screen.getByRole("link", { name: "Review overdue tasks" });
+    expect(document.querySelector(link.getAttribute("href")!)?.textContent).toContain("Confirm venue");
+    expect(screen.getByRole("link", { name: "2 pending" }).getAttribute("href")).toBe("/app/guests?pending=1");
+  });
+
   test("renders wedding identity, countdown, and honest empty state", async () => {
     getServerWorkspaceContextMock.mockResolvedValueOnce({
       status: "authenticated",

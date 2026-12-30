@@ -175,7 +175,15 @@ export function WorkspaceShell({
         }
       }
       window.addEventListener("keydown", handleKeyDown);
-      return () => window.removeEventListener("keydown", handleKeyDown);
+      const desktop = window.matchMedia?.("(min-width: 64rem)");
+      const closeOnDesktop = () => {
+        if (desktop?.matches) setDrawerOpen(false);
+      };
+      desktop?.addEventListener("change", closeOnDesktop);
+      return () => {
+        window.removeEventListener("keydown", handleKeyDown);
+        desktop?.removeEventListener("change", closeOnDesktop);
+      };
     }
 
     if (wasOpenRef.current) {
@@ -280,6 +288,7 @@ export function WorkspaceShell({
   return (
     <div className="flex min-h-dvh bg-surface text-on-surface">
       <a
+        inert={drawerOpen}
         href="#workspace-main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-base focus:top-base focus:z-50 focus:inline-flex focus:min-h-[44px] focus:items-center focus:rounded-sm focus:bg-primary focus:px-base focus:py-sm focus:text-sm focus:font-medium focus:text-on-primary"
       >
@@ -313,7 +322,7 @@ export function WorkspaceShell({
 
       {/* Main workspace column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-[60px] lg:hidden items-center justify-between gap-base border-b border-outline bg-surface-elevated px-base lg:px-xl">
+        <header inert={drawerOpen} className="sticky top-0 z-20 flex h-[60px] lg:hidden items-center justify-between gap-base border-b border-outline bg-surface-elevated px-base lg:px-xl">
           <div className="flex min-w-0 items-center gap-md">
             <button
               ref={menuButtonRef}
@@ -389,6 +398,7 @@ export function WorkspaceShell({
         ) : null}
 
         <main
+          inert={drawerOpen}
           id="workspace-main"
           tabIndex={-1}
           className="mx-auto flex w-full max-w-7xl flex-1 flex-col p-base focus:outline-none lg:p-xl"

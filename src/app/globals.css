@@ -238,3 +238,17 @@ body:has(.share-sheet[open]) { overflow: hidden; }
     padding-block: 4px;
   }
 }
+
+
+body:has(#workspace-mobile-drawer) { overflow: hidden; }
+
+@media (prefers-reduced-motion: no-preference) {
+  #workspace-mobile-drawer { animation: enter-drawer 180ms ease-out; }
+  .share-sheet[open] { animation: enter-sheet 180ms ease-out; }
+  @keyframes enter-drawer {
+    from { transform: translateX(-24px); opacity: 0; }
+  }
+  @keyframes enter-sheet {
+    from { transform: translateY(16px); opacity: 0; }
+  }
+}

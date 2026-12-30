@@ -100,6 +100,9 @@ try {
         const open = page.getByRole("button", { name: "Open navigation menu" });
         await open.click();
         await page.getByRole("button", { name: "Close navigation menu" }).waitFor();
+        assert.ok(await page.locator("#workspace-main").evaluate(element => element.inert));
+        await page.keyboard.press("Tab");
+        assert.ok(await page.getByRole("dialog").evaluate(element => element.contains(document.activeElement)));
         await page.keyboard.press("Escape");
         await page.locator('button[aria-label="Open navigation menu"]:focus').waitFor();
       }

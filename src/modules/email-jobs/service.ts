@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { Types } from "mongoose";
+import { mongo, Types } from "mongoose";
 import { formatWeddingDate, formatWeddingDateTime } from "@/lib/format";
 import { getEventModel } from "@/modules/events/models";
 import { getGuestModel } from "@/modules/guests/models";
@@ -33,15 +33,6 @@ export interface RenderedEmailJob {
   subject: string;
   html: string;
   text: string;
-}
-
-function isDuplicateKeyError(error: unknown): boolean {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    (error as { code?: unknown }).code === 11000
-  );
 }
 
 function buildJobIdempotencyKey(params: {
@@ -94,43 +85,59 @@ async function insertEmailJobs(params: {
   let jobsCreated = 0;
   let skippedDuplicate = 0;
 
-  for (const guest of params.candidates) {
-    const campaignKey =
-      params.explicitCampaignKey ??
-      (params.type === "GUEST_INVITATION"
-        ? "initial"
-        : `reminder-${guest.reminderCount}`);
-    const idempotencyKey = buildJobIdempotencyKey({
-      weddingId,
-      guestId: guest._id.toString(),
-      type: params.type,
-      campaignKey,
-    });
-
-    try {
-      await EmailJob.create({
-        weddingId: params.weddingObjectId,
-        type: params.type,
-        guestId: guest._id,
-        recipientEmail: guest.email,
-        status: "PENDING",
-        batchId,
-        idempotencyKey,
-        attempts: 0,
-        nextAttemptAt: params.now,
-        lockedAt: null,
-        lockId: null,
-        sentAt: null,
-        providerMessageId: null,
-        lastError: null,
+  // Bound the number of writes per round trip. Retries must not touch existing jobs.
+  const chunkSize = 250;
+  for (let offset = 0; offset < params.candidates.length; offset += chunkSize) {
+    const chunk = params.candidates.slice(offset, offset + chunkSize);
+    const writes = chunk.map(guest => {
+      const campaignKey = params.explicitCampaignKey ??
+        (params.type === "GUEST_INVITATION" ? "initial" : `reminder-${guest.reminderCount}`);
+      const idempotencyKey = buildJobIdempotencyKey({
+        weddingId, guestId: guest._id.toString(), type: params.type, campaignKey,
       });
-      jobsCreated += 1;
+      return {
+        updateOne: {
+          filter: { weddingId: params.weddingObjectId, idempotencyKey },
+          upsert: true,
+          timestamps: false,
+          update: {
+            $setOnInsert: {
+              type: params.type,
+              guestId: guest._id,
+              recipientEmail: guest.email,
+              status: "PENDING" as const,
+              batchId,
+              attempts: 0,
+              nextAttemptAt: params.now,
+              lockedAt: null,
+              lockId: null,
+              sentAt: null,
+              providerMessageId: null,
+              lastError: null,
+              createdAt: params.now,
+              updatedAt: params.now,
+            },
+          },
+        },
+      };
+    });
+    try {
+      const result = await EmailJob.bulkWrite(writes, { ordered: false });
+      jobsCreated += result.upsertedCount;
+      skippedDuplicate += result.matchedCount;
     } catch (error) {
-      if (isDuplicateKeyError(error)) {
-        skippedDuplicate += 1;
-        continue;
+      // Two organisers can upsert the same key at once. Count only confirmed
+      // duplicate writes and propagate partial or unrelated failures.
+      if (!(error instanceof mongo.MongoBulkWriteError)) throw error;
+      const result = error.result;
+      const failures = result.getWriteErrors();
+      if (result.getWriteConcernError() || !failures.length ||
+          failures.some(failure => failure.code !== 11000) ||
+          result.upsertedCount + result.matchedCount + failures.length !== chunk.length) {
+        throw error;
       }
-      throw error;
+      jobsCreated += result.upsertedCount;
+      skippedDuplicate += result.matchedCount + failures.length;
     }
   }
 

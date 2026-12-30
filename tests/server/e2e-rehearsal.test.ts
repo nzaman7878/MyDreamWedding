@@ -36,6 +36,10 @@ import {
 import { PATCH as patchLivestreamHandler } from "../../src/app/api/wedding/livestream/route";
 import { POST as createWeddingHandler } from "../../src/app/api/wedding/route";
 import { PATCH as patchWebsiteHandler } from "../../src/app/api/wedding/website/route";
+import { enqueueBulkGuestInvitations } from "../../src/modules/email-jobs/service";
+import { getDashboardOverview } from "../../src/modules/wedding/dashboard";
+import { listGuests } from "../../src/modules/guests/service";
+import { listReadyPhotos } from "../../src/modules/photos/service";
 import { getEmailJobModel } from "../../src/modules/email-jobs/models";
 import { getEventModel } from "../../src/modules/events/models";
 import { getExpenseModel } from "../../src/modules/expenses/models";
@@ -124,6 +128,57 @@ function getWinningPlanStage(plan: unknown): string {
 }
 
 describe("Phase 40 — End-to-end wedding rehearsal", () => {
+  test("serves concurrent large weddings and deduplicates bulk campaigns", async () => {
+    const signup = async (tag: string, count: number) => {
+      const account = await signupHandler(makeReq("/api/auth/signup", "POST", {
+        body: { name: tag, email: tag + "@example.com", password: "StrongPassword123" },
+      }));
+      const cookie = account.headers.get("set-cookie")!.split(";", 1)[0]!;
+      const wedding = await createWeddingHandler(makeReq("/api/wedding", "POST", {
+        cookie, body: { brideName: tag, groomName: "Arun", weddingDate: "2031-11-20",
+          location: { city: "Pune" } },
+      }));
+      const id = (await wedding.json()).data.id;
+      const weddingId = new Types.ObjectId(id);
+      const now = new Date();
+      await getGuestModel().collection.insertMany(Array.from({ length: count }, (_, i) => ({
+        weddingId, name: tag + i, invitationToken: new Types.ObjectId().toString(),
+        email: tag + i + "@example.com", rsvpStatus: "PENDING" as const,
+        invitationSentAt: null, invitedEventIds: [], maxGuests: 1, createdAt: now, updatedAt: now,
+      })));
+      await getPhotoModel().collection.insertMany(Array.from({ length: 2000 }, (_, i) => ({
+        weddingId, originalFilename: tag + i + ".jpg", status: "READY" as const,
+        objectKey: "/weddings/" + id + "/final/photos/" + i + ".jpg", uploadKey: tag + i,
+        contentType: "image/jpeg" as const, sizeBytes: 1024, createdAt: now, updatedAt: now,
+      })));
+      return { id, tag, count };
+    };
+    const weddings = [await signup("Megha", 5000), await signup("Diya", 1000)];
+    await getEmailJobModel().init();
+    const start = performance.now();
+    await Promise.all(weddings.map(async ({ id, tag, count }) => {
+      const [dashboard, guests, photos, queue] = await Promise.all([
+        getDashboardOverview(id), listGuests(id, { page: count / 20, limit: 20 }),
+        listReadyPhotos(id, { limit: 24 }), enqueueBulkGuestInvitations(id, { scope: "ALL_UNSENT" }),
+      ]);
+      expect(dashboard.summary.guests).toBe(count);
+      expect(guests.data).toHaveLength(20);
+      expect(guests.data.every(g => g.name.startsWith(tag))).toBe(true);
+      expect(photos.data).toHaveLength(24);
+      expect(photos.data.every(p => p.originalFilename.startsWith(tag))).toBe(true);
+      expect(photos.pagination.nextCursor).toBeTruthy();
+      expect(queue.jobsCreated).toBe(count);
+      const repeat = await enqueueBulkGuestInvitations(id, { scope: "ALL_UNSENT" });
+      expect(repeat).toMatchObject({ jobsCreated: 0, skippedDuplicate: count, batchId: null });
+      const submissions = await Promise.all([1, 2].map(() => enqueueBulkGuestInvitations(id, {
+        scope: "SELECTED", guestIds: guests.data.map(g => g.id), campaignKey: "race",
+      })));
+      expect(submissions[0]!.jobsCreated + submissions[1]!.jobsCreated).toBe(20);
+      expect(submissions[0]!.skippedDuplicate + submissions[1]!.skippedDuplicate).toBe(20);
+    }));
+    console.info("Concurrent reads and campaign submissions (ms)", Math.round(performance.now() - start));
+  }, 60000);
+
   test("two organisers and a guest complete the full lifecycle with email recovery, dashboard reconciliation, index usage, and bounded queries", async () => {
     // 1. Organiser 1 (ADMIN) signs up & creates wedding
     const meeraSignup = await signupHandler(

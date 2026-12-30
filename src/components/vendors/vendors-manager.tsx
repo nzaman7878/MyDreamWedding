@@ -395,20 +395,9 @@ export function VendorsManager({
   }
 
   return (
-    <div className="flex flex-col gap-xl">
-      <div className="flex flex-wrap items-start justify-between gap-base border-b border-outline pb-lg">
-        <div>
-          <p className="mb-xs text-xs font-medium uppercase leading-4 tracking-[0.14em] text-on-surface-secondary">
-            Vendors
-          </p>
-          <h1 className="font-editorial text-[32px] font-medium leading-[38px] text-on-surface md:text-[38px] md:leading-[44px]">
-            Vendors
-          </h1>
-          <p className="mt-xs text-sm leading-[22px] text-on-surface-secondary">
-            Manage booked vendors and discover local wedding services near your celebration.
-          </p>
-        </div>
-
+    <div className="flex flex-col gap-base md:gap-lg">
+      <div className="flex flex-wrap items-center justify-between gap-sm">
+        <h1 className="font-editorial text-4xl font-semibold">Vendors</h1>
         <div className="flex flex-wrap gap-sm">
           {activeTab === "directory" ? (
             <>
@@ -469,7 +458,7 @@ export function VendorsManager({
         <section className="flex flex-col gap-lg">
           <form
             onSubmit={handleDiscoverSearch}
-            className="grid grid-cols-1 gap-base rounded-md border border-outline bg-surface-elevated p-base md:grid-cols-12 md:items-end"
+            className="grid gap-sm md:grid-cols-12 md:items-end"
           >
             <SelectField
               label="Category"
@@ -690,6 +679,7 @@ export function VendorsManager({
 
           <div className="grid grid-cols-1 gap-base sm:grid-cols-2">
             <InputField
+              autoFocus
               label="Vendor name"
               name="name"
               placeholder="Royal Heritage Decor"
@@ -876,7 +866,7 @@ export function VendorsManager({
         />
       ) : (
         <>
-          <Table>
+          <Table className="records suppliers">
             <TableHead>
               <TableRow>
                 <TableHeaderCell>Vendor</TableHeaderCell>
@@ -913,17 +903,17 @@ export function VendorsManager({
                     </TableCell>
                     <TableCell className="text-on-surface-secondary">
                       {vendor.contactPerson ? <p>{vendor.contactPerson}</p> : null}
-                      {vendor.phone ? <p className="text-[12px] tabular-nums">{vendor.phone}</p> : null}
-                      {vendor.email ? <p className="text-[12px]">{vendor.email}</p> : null}
+                      {vendor.phone ? <p className="text-sm tabular-nums">{vendor.phone}</p> : null}
+                      {vendor.email ? <p className="text-sm">{vendor.email}</p> : null}
                       {!vendor.contactPerson && !vendor.phone && !vendor.email ? "—" : null}
                     </TableCell>
                     <TableCell align="right" numeric>
-                      {vendor.totalAgreedCostPaise !== null
+                      <span className="xl:hidden">Agreed cost · </span>{vendor.totalAgreedCostPaise !== null
                         ? formatINR(vendor.totalAgreedCostPaise)
                         : "—"}
                     </TableCell>
                     <TableCell className="text-on-surface-secondary">
-                      {vendor.events.length > 0
+                      <span className="xl:hidden">Events · </span>{vendor.events.length > 0
                         ? vendor.events
                             .map((ev) => (ev.archivedAt ? `${ev.name} (archived)` : ev.name))
                             .join(", ")

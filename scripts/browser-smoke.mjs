@@ -61,6 +61,7 @@ try {
     email: "family@example.com", invitedEventIds: [ceremony.id] });
 
   await seed("tasks", { title: "Confirm marigold arch", priority: "HIGH", eventId: ceremony.id });
+  await seed("vendors", { name: "The Palace", category: "VENUE", totalAgreedCostPaise: 17500000, eventIds: [ceremony.id] });
   await seed("expenses", { title: "Palace venue booking", category: "VENUE",
     amountPaise: 15000000, expenseDate: "2026-12-10" });
 
@@ -78,7 +79,7 @@ try {
         return document.documentElement.scrollWidth - window.innerWidth;
       });
       assert.ok(overflow <= 1, path + " overflows by " + overflow + "px at " + width);
-      if (["/guests", "/expenses", "/tasks"].includes(suffix)) {
+      if (["/guests", "/expenses", "/tasks", "/vendors"].includes(suffix)) {
         const metrics = await page.locator("table").evaluate(table => ({
           top: table.getBoundingClientRect().top,
           overflow: table.scrollWidth - table.parentElement.clientWidth,

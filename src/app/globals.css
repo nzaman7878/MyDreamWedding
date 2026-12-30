@@ -202,3 +202,8 @@
   .responsibilities tbody td:nth-child(6) { margin-top: 8px; }
   .records td:last-child > div { flex-wrap: wrap; }
 }
+
+@media (width < 80rem) {
+  .suppliers tbody td:nth-child(2) { grid-area: 1 / 2; max-width: 37vw; }
+  .suppliers tbody td:first-child { font-weight: 600; }
+}

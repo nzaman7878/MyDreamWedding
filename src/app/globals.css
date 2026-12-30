@@ -196,3 +196,9 @@
   body:has([aria-label="Printable wedding QR card"]) :is(aside, header) { display: none; }
   [aria-label="Printable wedding QR card"] { break-inside: avoid; }
 }
+
+@media (width < 80rem) {
+  .responsibilities tbody td:nth-child(5) { grid-area: 1 / 2; }
+  .responsibilities tbody td:nth-child(6) { margin-top: 8px; }
+  .records td:last-child > div { flex-wrap: wrap; }
+}

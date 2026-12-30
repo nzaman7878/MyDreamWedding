@@ -422,20 +422,9 @@ export function TasksManager({
   }
 
   return (
-    <div className="flex flex-col gap-xl">
-      <div className="flex flex-wrap items-start justify-between gap-base border-b border-outline pb-lg">
-        <div>
-          <p className="mb-xs text-xs font-medium uppercase leading-4 tracking-[0.14em] text-on-surface-secondary">
-            Planning
-          </p>
-          <h1 className="font-editorial text-[32px] font-medium leading-[38px] text-on-surface md:text-[38px] md:leading-[44px]">
-            Wedding Tasks
-          </h1>
-          <p className="mt-xs text-sm leading-[22px] text-on-surface-secondary">
-            Assign responsibilities to family members and link tasks to specific ceremonies.
-          </p>
-        </div>
-
+    <div className="flex flex-col gap-base md:gap-lg">
+      <div className="flex flex-wrap items-center justify-between gap-sm">
+        <h1 className="font-editorial text-4xl font-semibold">Wedding Tasks</h1>
         <Button onClick={openCreate}>Add Task</Button>
       </div>
 
@@ -467,49 +456,53 @@ export function TasksManager({
         })}
       </div>
 
-      {/* Filters */}
-      <div className="grid grid-cols-1 gap-base rounded-md border border-outline bg-surface-elevated p-base sm:grid-cols-2 lg:grid-cols-4">
-        {activeView !== "completed" ? (
+      <details>
+        <summary className="min-h-11 cursor-pointer py-md text-sm font-semibold text-primary">
+          Filter tasks {hasActiveFilters() ? "· applied" : ""}
+        </summary>
+        <div className="grid gap-base py-base sm:grid-cols-2 xl:grid-cols-4">
+          {activeView !== "completed" ? (
+            <SelectField
+              label="Filter by status"
+              placeholder="All statuses"
+              options={STATUS_OPTIONS}
+              value={filters.status}
+              onChange={(event) => handleFilterChange("status", event.target.value as TaskStatus | "")}
+            />
+          ) : null}
           <SelectField
-            label="Filter by status"
-            placeholder="All statuses"
-            options={STATUS_OPTIONS}
-            value={filters.status}
-            onChange={(event) => handleFilterChange("status", event.target.value as TaskStatus | "")}
+            label="Filter by priority"
+            placeholder="All priorities"
+            options={PRIORITY_OPTIONS}
+            value={filters.priority}
+            onChange={(event) =>
+              handleFilterChange("priority", event.target.value as TaskPriority | "")
+            }
           />
-        ) : null}
-        <SelectField
-          label="Filter by priority"
-          placeholder="All priorities"
-          options={PRIORITY_OPTIONS}
-          value={filters.priority}
-          onChange={(event) =>
-            handleFilterChange("priority", event.target.value as TaskPriority | "")
-          }
-        />
-        <SelectField
-          label="Filter by event"
-          placeholder="All events"
-          options={[
-            { value: "none", label: "General (No event)" },
-            ...activeEvents.map((event) => ({ value: event.id, label: event.name })),
-          ]}
-          value={filters.eventId}
-          onChange={(event) => handleFilterChange("eventId", event.target.value)}
-        />
-        {activeView !== "mine" ? (
           <SelectField
-            label="Filter by assignee"
-            placeholder="All members"
+            label="Filter by event"
+            placeholder="All events"
             options={[
-              { value: "none", label: "Unassigned" },
-              ...members.map((member) => ({ value: member.membershipId, label: member.name })),
+              { value: "none", label: "General (No event)" },
+              ...activeEvents.map((event) => ({ value: event.id, label: event.name })),
             ]}
-            value={filters.assignedMembershipId}
-            onChange={(event) => handleFilterChange("assignedMembershipId", event.target.value)}
+            value={filters.eventId}
+            onChange={(event) => handleFilterChange("eventId", event.target.value)}
           />
-        ) : null}
-      </div>
+          {activeView !== "mine" ? (
+            <SelectField
+              label="Filter by assignee"
+              placeholder="All members"
+              options={[
+                { value: "none", label: "Unassigned" },
+                ...members.map((member) => ({ value: member.membershipId, label: member.name })),
+              ]}
+              value={filters.assignedMembershipId}
+              onChange={(event) => handleFilterChange("assignedMembershipId", event.target.value)}
+            />
+          ) : null}
+        </div>
+      </details>
 
       {hasActiveFilters() ? (
         <div className="flex justify-end">
@@ -573,6 +566,7 @@ export function TasksManager({
           </div>
 
           <InputField
+            autoFocus
             label="Task title"
             name="title"
             placeholder="Finalise Mehendi seating layout"
@@ -677,7 +671,7 @@ export function TasksManager({
         />
       ) : (
         <>
-          <Table>
+          <Table className="records responsibilities">
             <TableHead>
               <TableRow>
                 <TableHeaderCell>Task</TableHeaderCell>
@@ -713,6 +707,7 @@ export function TasksManager({
                       ) : null}
                     </TableCell>
                     <TableCell className="text-on-surface-secondary">
+                      {task.assignee && <span className="xl:hidden">Assigned to </span>}
                       {task.assignee ? (
                         <span className={task.assignee.isFormerMember ? "italic" : undefined}>
                           {task.assignee.name}
@@ -722,7 +717,7 @@ export function TasksManager({
                       )}
                     </TableCell>
                     <TableCell className="text-on-surface-secondary">
-                      {task.event ? (
+                      <span className="xl:hidden">Event · </span>{task.event ? (
                         <span>
                           {task.event.name}
                           {task.event.archivedAt ? " (archived)" : ""}
@@ -732,19 +727,21 @@ export function TasksManager({
                       )}
                     </TableCell>
                     <TableCell numeric>
+                      {task.dueDate && <span className="xl:hidden">Due </span>}
                       {task.dueDate ? (
                         <span className={overdue ? "font-medium text-error" : undefined}>
                           {formatWeddingDate(task.dueDate, timeZone)}
                           {overdue ? " · Overdue" : ""}
                         </span>
                       ) : (
-                        "—"
+                        "No due date"
                       )}
                     </TableCell>
                     <TableCell>
                       <Badge variant={priorityStyle.variant}>{priorityStyle.label}</Badge>
                     </TableCell>
                     <TableCell>
+                      <label className="mr-sm text-sm xl:hidden" htmlFor={`task-status-${task.id}`}>Status</label>
                       <select
                         id={`task-status-${task.id}`}
                         name={`task-status-${task.id}`}

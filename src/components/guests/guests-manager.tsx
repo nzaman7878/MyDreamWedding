@@ -162,6 +162,11 @@ export function GuestsManager({
       setGuests(payload.data);
       setPagination(payload.pagination);
       setFilters(nextFilters);
+      const url = new URL(window.location.href);
+      if (url.searchParams.has("pending") && nextFilters.rsvpStatus !== "PENDING") {
+        url.searchParams.delete("pending");
+        window.history.replaceState(null, "", url);
+      }
     } catch {
       setFormError("Unable to reach the server. Please try again.");
     } finally {

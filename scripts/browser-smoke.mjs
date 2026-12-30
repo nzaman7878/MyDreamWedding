@@ -95,6 +95,12 @@ try {
         await page.keyboard.press("Escape");
         await sheet.waitFor({ state: "hidden" });
         assert.ok(await share.evaluate(element => element === document.activeElement));
+        await page.goto(path + "?pending=1", { waitUntil: "networkidle" });
+        await page.getByRole("button", { name: "Clear Filters" }).click();
+        await page.waitForURL(origin + path);
+        await page.reload();
+        await share.waitFor();
+        assert.equal(await page.getByRole("button", { name: "Clear Filters" }).count(), 0);
       }
       if (width === 390 && !suffix) {
         const open = page.getByRole("button", { name: "Open navigation menu" });

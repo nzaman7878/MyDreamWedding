@@ -234,7 +234,7 @@ Use **Phase 01** through **Phase 41** for day-to-day work. The original PRD stag
   **Verify** — Verify dashboard against persisted data, email recovery, index usage and bounded list queries with realistic fixtures.<br>
   **Commit** — `test(e2e): verify complete wedding workflows`
 
-- [ ] **Phase 41 — Release preparation**<br>
+- [x] **Phase 41 — Release preparation**<br>
   Configure isolated Vercel environments, Atlas indexes, R2 CORS and lifecycle, provider credentials and cron. Document rollback and smoke checks.<br>
   **Verify** — Run clean CI and preview smoke tests with controlled recipients. Verify scheduled delivery and direct R2 transfers. Record deployment separately.<br>
   **Commit** — `chore(release): prepare Vercel deployment and rollback runbook`

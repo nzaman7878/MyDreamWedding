@@ -32,6 +32,14 @@ const nextConfig: NextConfig = {
         source: "/member-invite",
         headers: PRIVATE_TOKEN_HEADERS,
       },
+      {
+        source: "/gallery/:path*",
+        headers: PRIVATE_TOKEN_HEADERS,
+      },
+      {
+        source: "/api/public/gallery/:path*",
+        headers: PRIVATE_TOKEN_HEADERS,
+      },
     ];
   },
 };

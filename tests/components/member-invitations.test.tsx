@@ -36,6 +36,11 @@ describe("MemberInvitationsPanel", () => {
 
     render(<MemberInvitationsPanel initialInvitations={[]} timeZone="Asia/Kolkata" />);
     expect(screen.getByText("No pending invitations")).toBeTruthy();
+    const roles = screen.getByRole("combobox", { name: "Role" });
+    expect(screen.getByText(/Only admins can manage family access/)).toBeTruthy();
+    fireEvent.change(roles, { target: { value: "ADMIN" } });
+    expect(screen.getByText(/Admins can plan the wedding/)).toBeTruthy();
+    fireEvent.change(roles, { target: { value: "MANAGER" } });
 
     fireEvent.change(screen.getByLabelText(/Email address/), {
       target: { value: "rohan@example.com" },

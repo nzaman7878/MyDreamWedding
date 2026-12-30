@@ -29,8 +29,8 @@ interface InviteResponsePayload {
 }
 
 const ROLE_OPTIONS = [
-  { value: "MANAGER", label: "Manager — full planning access" },
-  { value: "ADMIN", label: "Admin — includes member management" },
+  { value: "MANAGER", label: "Manager" },
+  { value: "ADMIN", label: "Admin" },
 ] as const;
 
 export interface MemberInvitationsPanelProps {
@@ -171,6 +171,9 @@ export function MemberInvitationsPanel({
             label="Role"
             name="role"
             options={ROLE_OPTIONS}
+            hint={role === "ADMIN"
+              ? "Admins can plan the wedding and manage family access."
+              : "Managers can plan the wedding. Only admins can manage family access."}
             wrapperClassName="md:col-span-6"
             value={role}
             onChange={(event) => setRole(event.target.value as "ADMIN" | "MANAGER")}

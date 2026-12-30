@@ -417,17 +417,16 @@ export function VendorsManager({
         </div>
       </div>
 
-      {/* View tabs */}
-      <div role="tablist" aria-label="Vendor views" className="flex gap-xs border-b border-outline">
+      {/* View switcher */}
+      <div role="group" aria-label="Vendor views" className="flex gap-xs border-b border-outline">
         <button
           type="button"
-          role="tab"
-          aria-selected={activeTab === "directory"}
+          aria-pressed={activeTab === "directory"}
           onClick={() => {
             setActiveTab("directory");
             setFormError(null);
           }}
-          className={`min-h-[44px] cursor-pointer border-b-2 px-base text-sm font-medium transition-colors duration-[120ms] ease-out ${
+          className={`min-h-[44px] cursor-pointer border-b-2 px-sm sm:px-base text-sm font-medium transition-colors duration-[120ms] ease-out ${
             activeTab === "directory"
               ? "border-primary text-primary"
               : "border-transparent text-on-surface-secondary hover:text-on-surface"
@@ -437,14 +436,13 @@ export function VendorsManager({
         </button>
         <button
           type="button"
-          role="tab"
-          aria-selected={activeTab === "discover"}
+          aria-pressed={activeTab === "discover"}
           onClick={() => {
             setActiveTab("discover");
             setFormError(null);
             setFormOpen(false);
           }}
-          className={`min-h-[44px] cursor-pointer border-b-2 px-base text-sm font-medium transition-colors duration-[120ms] ease-out ${
+          className={`min-h-[44px] cursor-pointer border-b-2 px-sm sm:px-base text-sm font-medium transition-colors duration-[120ms] ease-out ${
             activeTab === "discover"
               ? "border-primary text-primary"
               : "border-transparent text-on-surface-secondary hover:text-on-surface"

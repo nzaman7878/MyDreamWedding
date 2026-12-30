@@ -428,11 +428,11 @@ export function TasksManager({
         <Button onClick={openCreate}>Add Task</Button>
       </div>
 
-      {/* View tabs */}
+      {/* View switcher */}
       <div
-        role="tablist"
+        role="group"
         aria-label="Task views"
-        className="flex flex-wrap gap-xs border-b border-outline pb-sm"
+        className="flex flex-wrap gap-xs border-b border-outline"
       >
         {VIEW_TABS.map((tab) => {
           const selected = activeView === tab.id;
@@ -440,14 +440,13 @@ export function TasksManager({
             <button
               key={tab.id}
               type="button"
-              role="tab"
-              aria-selected={selected}
+              aria-pressed={selected}
               onClick={() => handleViewChange(tab.id)}
               className={cn(
-                "min-h-[44px] cursor-pointer rounded-sm px-base py-sm text-sm font-medium transition-colors duration-[120ms] ease-out",
+                "min-h-[44px] cursor-pointer border-b-2 px-sm sm:px-base py-sm text-sm font-medium transition-colors duration-[120ms] ease-out",
                 selected
-                  ? "bg-primary-subtle text-primary"
-                  : "text-on-surface-secondary hover:bg-surface-muted hover:text-on-surface",
+                  ? "border-primary text-primary"
+                  : "border-transparent text-on-surface-secondary hover:bg-surface-muted hover:text-on-surface",
               )}
             >
               {tab.label}

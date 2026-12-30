@@ -126,7 +126,9 @@ describe("TasksManager", () => {
     expect(statusSelect.value).toBe("TODO");
     expect(screen.getByRole("button", { name: "Reload Tasks" })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("tab", { name: "My Tasks" }));
+    const view = screen.getByRole("button", { name: "My Tasks", pressed: false });
+    fireEvent.click(view);
+    await screen.findByRole("button", { name: "My Tasks", pressed: true });
     await waitFor(() => {
       expect(fetchMock).toHaveBeenLastCalledWith("/api/tasks?page=1&limit=20&mine=true");
       expect(screen.getByText("No matching tasks")).toBeTruthy();

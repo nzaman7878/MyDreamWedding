@@ -191,7 +191,9 @@ describe("VendorsManager", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("tab", { name: "Discover Vendors" }));
+    const view = screen.getByRole("button", { name: "Discover Vendors", pressed: false });
+    fireEvent.click(view);
+    await screen.findByRole("button", { name: "Discover Vendors", pressed: true });
     fireEvent.click(screen.getByRole("button", { name: "Search" }));
 
     await waitFor(() => {

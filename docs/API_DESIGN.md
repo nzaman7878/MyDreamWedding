@@ -2342,7 +2342,7 @@ This may be deferred if the initial UI does not expose retry controls.
 
 Not accessible to normal users.
 
-Called by Vercel Cron (`vercel.json` schedule) using HTTP `GET`.
+GitHub Actions and the Vercel Cron fallback call this route using HTTP `GET`.
 
 Authentication uses `Authorization: Bearer <CRON_SECRET>` compared in constant time.
 
@@ -2371,7 +2371,9 @@ Mark SENT / PENDING (retry backoff) / FAILED / CANCELLED
     "sent": 18,
     "retried": 1,
     "failed": 1,
-    "cancelled": 0
+    "cancelled": 0,
+    "lagSeconds": 0,
+    "attention": true
   }
 }
 ```

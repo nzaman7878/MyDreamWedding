@@ -1,6 +1,6 @@
 # MyDreamWedding — Release & Rollback Runbook (V1)
 
-This runbook covers deploying **MyDreamWedding** to Vercel with MongoDB Atlas, ImageKit (private storage), Resend, Vercel Cron, and OpenStreetMap (Nominatim).
+This runbook covers deploying **MyDreamWedding** to Vercel with MongoDB Atlas, ImageKit (private storage), Resend, GitHub Actions, Vercel Cron, and OpenStreetMap (Nominatim).
 
 > **Stack note:** V1 uses **ImageKit** (instead of Cloudflare R2) and **OpenStreetMap Nominatim** (instead of Google Places) so preview and production can run with zero credit-card-gated storage or maps APIs.
 
@@ -55,15 +55,15 @@ Vendor discovery calls OpenStreetMap Nominatim from the backend and requires **n
 
 1. Ensure ImageKit is configured to **restrict unsigned/public access** to wedding folders (`/weddings/*`). All app uploads set `isPrivateFile: true` and all reads use short-lived signed `ik-t` / `ik-s` URLs (`900s` organiser reads/downloads, `300s` guest gallery reads).
 2. Verify direct browser uploads succeed from your Preview and Production `APP_URL` origins to `https://upload.imagekit.io/api/v1/files/upload`.
-3. Staging objects live under `/weddings/<weddingId>/staging/{covers,photos}` and are moved atomically to `/weddings/<weddingId>/final/{covers,photos}` on confirmation. Periodically purge orphaned staging files older than 48 hours if needed (confirmation honors a 24-hour post-expiry grace window).
+3. Staging objects live under `/weddings/<weddingId>/staging/{covers,photos}` and are moved to `/weddings/<weddingId>/final/{covers,photos}` on confirmation. Storage and database updates are separate operations. Periodically purge orphaned staging files older than 48 hours if needed (member photo confirmation has a 24-hour grace window, while cover tickets must be confirmed before expiry).
 4. Never commit `IMAGEKIT_PRIVATE_KEY` or log signed URLs (`logger.ts` automatically redacts `ik-s=`/`ik-t=`, `imagekitprivatekey`, and `uploadurl`/`downloadurl`).
 
 ---
 
-## 4. Resend Email & Vercel Cron
+## 4. Resend and scheduled delivery
 
 1. Verify your sending domain (SPF + DKIM DNS records) in Resend and set `EMAIL_FROM` to a plain email on that domain.
-2. Keep Vercel Cron at 03:00 UTC as a daily fallback. Enable the five-minute GitHub Actions schedule in `.github/workflows/email.yml` on the default branch. Configure the production environment variable `APP_URL` (canonical HTTPS origin) and secret `CRON_SECRET` matching Vercel. Restrict environment access to trusted branches and allow unattended runs. Verify a manual dispatch and scheduled runs before launch. Each run processes up to 20 shared jobs within a claim budget of 40 seconds. Monitor backlog, provider quotas, Actions usage and delayed or failed runs. Never rely on the daily fallback alone.
+2. Keep Vercel Cron at 03:00 UTC as a daily fallback. Enable the five-minute GitHub Actions schedule in `.github/workflows/email.yml` on the default branch. Configure the production environment variable `APP_URL` (canonical HTTPS origin) and secret `CRON_SECRET` matching Vercel. Restrict environment access to trusted branches and allow unattended runs. Verify a manual dispatch and scheduled runs before launch. Each run processes up to 20 shared jobs within a claim budget of 40 seconds. Budget for up to 8,640 scheduled invocations per 30 days. Monitor backlog, provider quotas, Actions usage and delayed or failed runs. Never rely on the daily fallback alone.
 3. Monitor the email_jobs.run log for claim, delivery, retry and failure counts and lagSeconds (age of the oldest due pending job). The scheduled workflow fails on a terminal failure, an expired final lease, a malformed response or a backlog at least 30 minutes overdue. Enable workflow failure notifications and a missing-run alert in deployment monitoring. Check provider limits before retrying failed jobs in Guests → View campaign history.
 4. Verify the worker rejects missing/invalid Bearer tokens (`401`) and processes queued jobs on a valid Bearer call (`200`, `Cache-Control: no-store`).
 
@@ -79,9 +79,10 @@ npm run typecheck
 npm run lint
 npm test
 npm run build
+npm run test:browser
 ```
 
-All four checks must exit `0` with zero ESLint warnings (`--max-warnings=0`).
+Use an installed Chrome browser for the isolated smoke test. All checks must exit `0` with zero ESLint warnings (`--max-warnings=0`).
 
 ---
 
@@ -105,8 +106,8 @@ Run against Preview with controlled test email addresses before promoting to Pro
 
 1. **Application rollback (fastest):** In Vercel (`Deployments`), promote the previous known-good deployment to Production (`Instant Rollback`). Zero database teardown required for additive schema changes.
 2. **Environment/secret rollback:**
-   - Rotating `SESSION_SECRET` signs out active users cleanly (sessions are stored in MongoDB).
-   - Rotating `CRON_SECRET` only requires updating Vercel env vars so scheduled cron picks up the matching Bearer secret.
+   - Revoke active sessions through the MongoDB sessions collection when required. Rotating `SESSION_SECRET` alone does not revoke sessions.
+   - Rotate `CRON_SECRET` in Vercel and the GitHub production environment together. Verify both schedulers.
    - **Avoid rotating `TOKEN_HMAC_SECRET`** unless responding to a suspected key compromise — doing so invalidates existing HMAC hashes and previously printed gallery QR links.
 3. **Database rollback:** Schema changes in V1 are incremental and non-destructive. If data corruption ever occurs, restore the Atlas snapshot to a **new cluster/database** first, verify record integrity, then swap `MONGODB_URI` in Vercel.
-4. **Email / storage incident mitigation:** Pause guest uploads via `PATCH /api/wedding/gallery` (`guestUploadsEnabled: false`) or disable viewing (`isEnabled: false`), and pause cron invocation in Vercel while investigating provider outages. Failed email jobs remain safely recoverable via `POST /api/email-batches/[batchId]/retry-failed`.
+4. **Email / storage incident mitigation:** Pause guest uploads via `PATCH /api/wedding/gallery` (`guestUploadsEnabled: false`) or disable viewing (`isEnabled: false`), and disable the Process queued invitations workflow and pause Vercel Cron while investigating provider outages. Failed email jobs remain safely recoverable via `POST /api/email-batches/[batchId]/retry-failed`.

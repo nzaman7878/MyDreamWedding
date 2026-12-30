@@ -589,17 +589,17 @@ export function VendorsManager({
         <>
 
       {/* Search & filters */}
-      <div className="grid grid-cols-1 gap-base rounded-md border border-outline bg-surface-elevated p-base md:grid-cols-12 md:items-end">
-        <form onSubmit={handleSearchSubmit} className="flex flex-wrap items-end gap-sm md:col-span-7">
+      <div className="grid grid-cols-1 gap-md md:grid-cols-12 md:items-end">
+        <form onSubmit={handleSearchSubmit} className="flex items-end gap-sm md:col-span-7">
           <InputField
             label="Search vendors"
             type="search"
-            placeholder="Name, contact, or email"
-            wrapperClassName="min-w-[180px] flex-1"
+            placeholder="Name, phone or email"
+            wrapperClassName="flex-1"
             value={searchDraft}
             onChange={(event) => setSearchDraft(event.target.value)}
           />
-          <Button type="submit" variant="outline" isLoading={loadingList} className="shrink-0">
+          <Button type="submit" variant="outline" isLoading={loadingList} size="sm" className="shrink-0">
             Search
           </Button>
         </form>

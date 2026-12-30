@@ -104,6 +104,10 @@ try {
         assert.ok(metrics.top < 690, path + " records below viewport");
         assert.ok(metrics.overflow <= 1, path + " requires horizontal scrolling");
       }
+      if (width === 320 && suffix === "/vendors") {
+        const edit = await page.getByRole("button", { name: "Edit", exact: true }).boundingBox();
+        assert.ok(edit && edit.y + edit.height <= 640, "First vendor action below the fold");
+      }
       if (width === 390 && suffix === "/guests") {
         const share = page.getByRole("button", { name: "Share invitation for Kavita & Arjun Sharma", exact: true });
         await share.click();

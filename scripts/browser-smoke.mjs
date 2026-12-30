@@ -50,6 +50,16 @@ try {
   await submit({ brideName: "Aditi", groomName: "Rohan", city: "Jaipur", state: "Rajasthan",
     weddingDate: (new Date().getUTCFullYear() + 1) + "-11-20" }, "/app");
 
+  async function seed(path, data) {
+    const result = await page.request.post("/api/" + path, { data, headers: { origin } });
+    assert.equal(result.status(), 201, path);
+    return (await result.json()).data;
+  }
+  const ceremony = await seed("events", { name: "Mehendi", type: "MEHENDI",
+    startsAt: (new Date().getUTCFullYear() + 1) + "-11-18T10:30:00Z" });
+  await seed("guests", { name: "Kavita & Arjun Sharma", maxGuests: 3,
+    email: "family@example.com", invitedEventIds: [ceremony.id] });
+
   for (const width of [390, 768, 1280]) {
     await page.setViewportSize({ width, height: 844 });
     for (const suffix of ["", "/guests", "/tasks", "/events", "/vendors", "/expenses", "/photos",
@@ -64,6 +74,14 @@ try {
         return document.documentElement.scrollWidth - window.innerWidth;
       });
       assert.ok(overflow <= 1, path + " overflows by " + overflow + "px at " + width);
+      if (suffix === "/guests") {
+        const metrics = await page.locator("table").evaluate(table => ({
+          top: table.getBoundingClientRect().top,
+          overflow: table.scrollWidth - table.parentElement.clientWidth,
+        }));
+        assert.ok(metrics.top < 690, path + " records below viewport");
+        assert.ok(metrics.overflow <= 1, path + " requires horizontal scrolling");
+      }
       if (width === 390 && !suffix) {
         const open = page.getByRole("button", { name: "Open navigation menu" });
         await open.click();

@@ -135,3 +135,40 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Preserve a single set of interactive controls at every viewport size. */
+.records td { overflow-wrap: anywhere; }
+@media (width < 80rem) {
+  .records, .records tbody { display: block; }
+  .records thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .records tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 12px;
+    padding: 16px;
+    align-items: baseline;
+  }
+  .records tbody td {
+    grid-column: 1 / -1;
+    text-align: left;
+    padding: 0;
+    min-width: 0;
+  }
+  .records tbody td:first-child { grid-area: 1 / 1; font-size: 1rem; }
+  .records tbody td:last-child { margin-top: 8px; }
+  .records td:last-child > div { justify-content: flex-start; gap: 4px; }
+  .records td button { padding-inline: 10px; }
+  .households tbody td:nth-child(5) { grid-area: 1 / 2; }
+  .households td:nth-child(2) p { display: inline; margin-right: 8px; }
+}
+
+@media (width >= 80rem) {
+  .households td:nth-child(2) { min-width: 11.5rem; }
+  .households td:last-child { width: 18rem; }
+}

@@ -356,21 +356,18 @@ export function GuestsManager({
   }
 
   return (
-    <div className="flex flex-col gap-xl">
-      <div className="flex flex-wrap items-start justify-between gap-base border-b border-outline pb-lg">
-        <div>
-          <p className="mb-xs text-xs font-medium uppercase leading-4 tracking-[0.14em] text-on-surface-secondary">
-            Guests
-          </p>
-          <h1 className="font-editorial text-[32px] font-medium leading-[38px] text-on-surface md:text-[38px] md:leading-[44px]">
-            Guest List
-          </h1>
-          <p className="mt-xs text-sm leading-[22px] text-on-surface-secondary">
-            Maintain invited households, party sizes, and ceremony-level invitations.
-          </p>
-        </div>
+    <div className="flex flex-col gap-base md:gap-lg">
+      <header className="flex flex-wrap items-center justify-between gap-sm">
+        <h1 className="font-editorial text-4xl font-semibold">Guest List</h1>
+        <Button onClick={openCreate}>Add Guest</Button>
+      </header>
 
-        <div className="flex flex-wrap gap-sm">
+      <details className="group border-y border-outline py-xs">
+        <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-sm text-sm font-semibold text-primary">
+          Invitations &amp; reminders
+          <span aria-hidden="true" className="text-xl group-open:rotate-45">+</span>
+        </summary>
+        <div className="flex flex-wrap items-start gap-sm pb-md">
           <Button
             variant="outline"
             isLoading={campaignBusyKey === "bulk-invitations"}
@@ -399,15 +396,14 @@ export function GuestsManager({
           >
             Send Reminders
           </Button>
-          <Button onClick={openCreate}>Add Guest</Button>
-        </div>
-      </div>
+          <CampaignHistory onSelect={(batchId, label) => {
+            setActiveBatch({ batchId, label, progress: null, skippedMissingEmail: 0,
+              skippedIneligible: 0, skippedDuplicate: 0 });
+            void refreshBatchProgress(batchId);
+          }} />
 
-      <CampaignHistory onSelect={(batchId, label) => {
-        setActiveBatch({ batchId, label, progress: null, skippedMissingEmail: 0,
-          skippedIneligible: 0, skippedDuplicate: 0 });
-        void refreshBatchProgress(batchId);
-      }} />
+        </div>
+      </details>
 
       {activeBatch ? (
         <section
@@ -500,54 +496,18 @@ export function GuestsManager({
       {rsvpSummary ? (
         <section
           aria-label="RSVP summary"
-          className="grid grid-cols-2 gap-sm sm:grid-cols-3 lg:grid-cols-5"
+          className="flex flex-wrap items-baseline gap-x-lg gap-y-xs text-sm tabular-nums text-on-surface-secondary"
         >
-          <div className="rounded-md border border-outline bg-surface-elevated p-base">
-            <p className="text-xs font-medium uppercase leading-4 tracking-[0.08em] text-on-surface-secondary">
-              Invitations
-            </p>
-            <p className="mt-xs font-editorial text-2xl font-medium lining-nums tabular-nums text-on-surface">
-              {rsvpSummary.totalGuests}
-            </p>
-          </div>
-          <div className="rounded-md border border-outline bg-surface-elevated p-base">
-            <p className="text-xs font-medium uppercase leading-4 tracking-[0.08em] text-on-surface-secondary">
-              Attending
-            </p>
-            <p className="mt-xs font-editorial text-2xl font-medium lining-nums tabular-nums text-success">
-              {rsvpSummary.attendingInvitations}
-            </p>
-          </div>
-          <div className="rounded-md border border-outline bg-surface-elevated p-base">
-            <p className="text-xs font-medium uppercase leading-4 tracking-[0.08em] text-on-surface-secondary">
-              People Attending
-            </p>
-            <p className="mt-xs font-editorial text-2xl font-medium lining-nums tabular-nums text-primary">
-              {rsvpSummary.totalPeopleAttending}
-            </p>
-          </div>
-          <div className="rounded-md border border-outline bg-surface-elevated p-base">
-            <p className="text-xs font-medium uppercase leading-4 tracking-[0.08em] text-on-surface-secondary">
-              Pending
-            </p>
-            <p className="mt-xs font-editorial text-2xl font-medium lining-nums tabular-nums text-on-warning-subtle">
-              {rsvpSummary.pendingInvitations}
-            </p>
-          </div>
-          <div className="col-span-2 rounded-md border border-outline bg-surface-elevated p-base sm:col-span-1">
-            <p className="text-xs font-medium uppercase leading-4 tracking-[0.08em] text-on-surface-secondary">
-              Not Attending
-            </p>
-            <p className="mt-xs font-editorial text-2xl font-medium lining-nums tabular-nums text-error">
-              {rsvpSummary.notAttendingInvitations}
-            </p>
-          </div>
+          <strong className="text-base text-on-surface">{rsvpSummary.totalGuests} households</strong>
+          <span className="text-success">{rsvpSummary.attendingInvitations} attending ({rsvpSummary.totalPeopleAttending} people)</span>
+          <span>{rsvpSummary.pendingInvitations} pending</span>
+          <span>{rsvpSummary.notAttendingInvitations} declined</span>
         </section>
       ) : null}
 
       {/* Search & filters */}
-      <div className="grid grid-cols-1 gap-base rounded-md border border-outline bg-surface-elevated p-base md:grid-cols-12 md:items-end">
-        <form onSubmit={handleSearchSubmit} className="flex flex-wrap items-end gap-sm md:col-span-6">
+      <div className="grid gap-sm md:grid-cols-12 md:items-start">
+        <form onSubmit={handleSearchSubmit} className="flex flex-wrap items-end gap-sm md:col-span-8">
           <InputField
             label="Search guests"
             type="search"
@@ -561,25 +521,30 @@ export function GuestsManager({
           </Button>
         </form>
 
-        <SelectField
-          label="RSVP status"
-          placeholder="All statuses"
-          options={RSVP_OPTIONS}
-          wrapperClassName="md:col-span-3"
-          value={filters.rsvpStatus}
-          onChange={(event) =>
-            void fetchGuests({ ...filters, rsvpStatus: event.target.value as RsvpStatus | "" }, 1)
-          }
-        />
+        <details className="md:col-span-4 md:pt-5">
+          <summary className="min-h-11 cursor-pointer rounded-sm border border-outline-strong bg-surface-elevated px-base py-md text-sm font-medium">
+            Filters {filters.rsvpStatus || filters.eventId ? "· applied" : ""}
+          </summary>
+          <div className="grid gap-md py-md">
+            <SelectField
+              label="RSVP status"
+              placeholder="All statuses"
+              options={RSVP_OPTIONS}
+              value={filters.rsvpStatus}
+              onChange={(event) =>
+                void fetchGuests({ ...filters, rsvpStatus: event.target.value as RsvpStatus | "" }, 1)
+              }
+            />
 
-        <SelectField
-          label="Invited event"
-          placeholder="All events"
-          options={activeEvents.map((event) => ({ value: event.id, label: event.name }))}
-          wrapperClassName="md:col-span-3"
-          value={filters.eventId}
-          onChange={(event) => void fetchGuests({ ...filters, eventId: event.target.value }, 1)}
-        />
+            <SelectField
+              label="Invited event"
+              placeholder="All events"
+              options={activeEvents.map((event) => ({ value: event.id, label: event.name }))}
+              value={filters.eventId}
+              onChange={(event) => void fetchGuests({ ...filters, eventId: event.target.value }, 1)}
+            />
+          </div>
+        </details>
       </div>
 
       {hasActiveFilters() ? (
@@ -643,6 +608,7 @@ export function GuestsManager({
           </div>
 
           <InputField
+            autoFocus
             label="Private invitation link"
             name="invitationLink"
             type="text"
@@ -706,6 +672,7 @@ export function GuestsManager({
 
           <div className="grid grid-cols-1 gap-base sm:grid-cols-2">
             <InputField
+              autoFocus
               label="Guest / household name"
               name="name"
               placeholder="Vikram Patel"
@@ -840,7 +807,7 @@ export function GuestsManager({
         />
       ) : (
         <>
-          <Table>
+          <Table className="records households">
             <TableHead>
               <TableRow>
                 <TableHeaderCell>Guest</TableHeaderCell>
@@ -856,7 +823,7 @@ export function GuestsManager({
                 const badge = RSVP_BADGE[guest.rsvpStatus];
                 return (
                   <TableRow key={guest.id}>
-                    <TableCell className="font-medium">{guest.name}</TableCell>
+                    <TableCell className="font-semibold">{guest.name}</TableCell>
                     <TableCell className="text-on-surface-secondary">
                       <p>{guest.email ?? "—"}</p>
                       {guest.phone ? (
@@ -864,7 +831,7 @@ export function GuestsManager({
                       ) : null}
                     </TableCell>
                     <TableCell align="right" numeric>
-                      {guest.maxGuests}
+                      <span className="xl:hidden">Up to </span>{guest.maxGuests}<span className="xl:hidden"> guests</span>
                     </TableCell>
                     <TableCell className="text-on-surface-secondary">
                       {guest.invitedEvents.length > 0
@@ -873,7 +840,7 @@ export function GuestsManager({
                             .join(", ")
                         : "None selected"}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="whitespace-nowrap">
                       <Badge variant={badge.variant} dot>
                         {badge.label}
                         {guest.rsvpStatus === "ATTENDING" && guest.attendingCount !== null
@@ -921,6 +888,16 @@ export function GuestsManager({
                               Send Invite
                             </Button>
                           ) : null}
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            isLoading={shareLoadingId === guest.id}
+                            onClick={() => void handleOpenShare(guest)}
+                          >
+                            Share
+                          </Button>
+                          <details>
+                            <summary className="min-h-11 cursor-pointer px-sm py-md font-medium text-primary">More</summary>
                           {guest.email && guest.rsvpStatus === "PENDING" ? (
                             <Button
                               variant="ghost"
@@ -937,24 +914,17 @@ export function GuestsManager({
                               Remind
                             </Button>
                           ) : null}
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            isLoading={shareLoadingId === guest.id}
-                            onClick={() => void handleOpenShare(guest)}
-                          >
-                            Share
-                          </Button>
-                          <Button variant="outline" size="sm" onClick={() => openEdit(guest)}>
-                            Edit
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => setConfirmDeleteId(guest.id)}
-                          >
-                            Delete
-                          </Button>
+                            <Button variant="outline" size="sm" onClick={() => openEdit(guest)}>
+                              Edit
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setConfirmDeleteId(guest.id)}
+                            >
+                              Delete
+                            </Button>
+                          </details>
                         </div>
                       )}
                     </TableCell>

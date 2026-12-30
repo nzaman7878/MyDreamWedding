@@ -43,6 +43,7 @@ describe("GuestsManager", () => {
       .mockResolvedValueOnce(Response.json({ data: { failed: 1, completed: true } }));
     render(<GuestsManager initialGuests={[]} activeEvents={[]}
       initialPagination={{ page: 1, limit: 20, total: 0, totalPages: 0 }} />);
+    fireEvent.click(screen.getByText(/Invitations & reminders/));
     fireEvent.click(screen.getByText("View campaign history"));
     fireEvent.click(await screen.findByText(/3 emails · 1 failed/));
     expect(await screen.findByText(/Retry Failed/)).toBeTruthy();
@@ -142,6 +143,7 @@ describe("GuestsManager", () => {
       expect(String(fetchMock.mock.calls[0]?.[0])).toContain("search=Vikram");
     });
 
+    fireEvent.click(screen.getByText(/More/));
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     expect(screen.getByText("Invalidates invite link.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Confirm Delete" }));
@@ -275,6 +277,7 @@ describe("GuestsManager", () => {
       />,
     );
 
+    fireEvent.click(screen.getByText(/Invitations & reminders/));
     fireEvent.click(screen.getByRole("button", { name: "Send Invitations" }));
 
     await waitFor(() => {

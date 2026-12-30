@@ -5,6 +5,7 @@ import { parseRupeesToPaise } from "../../src/lib/money";
 import type { ExpenseSummary } from "../../src/modules/expenses/service";
 
 afterEach(() => {
+  vi.useRealTimers();
   cleanup();
   vi.restoreAllMocks();
 });
@@ -62,11 +63,15 @@ describe("ExpensesManager", () => {
         initialPagination={{ page: 1, limit: 20, total: 0, totalPages: 1 }}
         activeEvents={[{ id: "ev-1", name: "Sangeet" }]}
         activeVendors={[{ id: "v-1", name: "Pixel Photography" }]}
-        defaultDate="2026-09-01"
+        timeZone="America/New_York"
       />,
     );
 
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-09-02T02:30:00Z"));
     fireEvent.click(screen.getByRole("button", { name: "Add Expense" }));
+    expect((screen.getByLabelText(/Expense date/) as HTMLInputElement).value).toBe("2026-09-01");
+    vi.useRealTimers();
     fireEvent.change(screen.getByLabelText(/Expense title/), {
       target: { value: "Photographer advance" },
     });
@@ -118,7 +123,7 @@ describe("ExpensesManager", () => {
         }}
         activeEvents={[]}
         activeVendors={[]}
-        defaultDate="2026-09-01"
+        timeZone="America/New_York"
       />,
     );
 

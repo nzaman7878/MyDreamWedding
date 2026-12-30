@@ -4,6 +4,7 @@ import { ExpensesManager } from "@/components/expenses/expenses-manager";
 import { listEvents } from "@/modules/events/service";
 import { getExpenseSummary, listExpenses } from "@/modules/expenses/service";
 import { listVendors } from "@/modules/vendors/service";
+import { getWeddingById } from "@/modules/wedding/service";
 import { getServerWorkspaceContext } from "@/modules/wedding/server";
 
 export const metadata: Metadata = {
@@ -11,19 +12,6 @@ export const metadata: Metadata = {
 };
 
 export const dynamic = "force-dynamic";
-
-function todayInTimeZone(timeZone: string): string {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    timeZone,
-  }).formatToParts(new Date());
-  const y = parts.find((p) => p.type === "year")?.value ?? "2026";
-  const m = parts.find((p) => p.type === "month")?.value ?? "01";
-  const d = parts.find((p) => p.type === "day")?.value ?? "01";
-  return `${y}-${m}-${d}`;
-}
 
 export default async function ExpensesPage() {
   const workspace = await getServerWorkspaceContext();
@@ -34,7 +22,8 @@ export default async function ExpensesPage() {
     redirect("/onboarding/create-wedding");
   }
 
-  const [events, vendorList, expenseList, expenseSummary] = await Promise.all([
+  const [wedding, events, vendorList, expenseList, expenseSummary] = await Promise.all([
+    getWeddingById(workspace.context.weddingId),
     listEvents(workspace.context.weddingId, { includeArchived: false }),
     listVendors(workspace.context.weddingId, { page: 1, limit: 100, includeArchived: false }),
     listExpenses(workspace.context.weddingId, { page: 1, limit: 20 }),
@@ -48,7 +37,7 @@ export default async function ExpensesPage() {
       initialSummary={expenseSummary}
       activeEvents={events.map((e) => ({ id: e.id, name: e.name }))}
       activeVendors={vendorList.data.map((v) => ({ id: v.id, name: v.name }))}
-      defaultDate={todayInTimeZone("Asia/Kolkata")}
+      timeZone={wedding.timeZone}
     />
   );
 }

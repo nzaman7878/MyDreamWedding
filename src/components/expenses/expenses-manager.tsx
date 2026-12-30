@@ -15,6 +15,7 @@ import {
   TableRow,
   TextAreaField,
 } from "@/components/ui";
+import { isoToZonedDateAndTime } from "@/lib/timezone";
 import { formatINR, formatWeddingDate } from "@/lib/format";
 import { formatPaiseForInput, parseRupeesToPaise } from "@/lib/money";
 import type { ExpenseCategory } from "@/modules/expenses/models";
@@ -114,7 +115,7 @@ export interface ExpensesManagerProps {
   initialSummary?: ExpenseSummaryReport;
   activeEvents: ExpenseOption[];
   activeVendors: ExpenseOption[];
-  defaultDate: string;
+  timeZone: string;
 }
 
 export function ExpensesManager({
@@ -123,7 +124,7 @@ export function ExpensesManager({
   initialSummary,
   activeEvents,
   activeVendors,
-  defaultDate,
+  timeZone,
 }: ExpensesManagerProps) {
   const [expenses, setExpenses] = useState<ExpenseSummary[]>(initialExpenses);
   const [pagination, setPagination] = useState<PagePagination>(initialPagination);
@@ -133,7 +134,7 @@ export function ExpensesManager({
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingExpense, setEditingExpense] = useState<ExpenseSummary | null>(null);
-  const [form, setForm] = useState<ExpenseFormState>(() => createEmptyForm(defaultDate));
+  const [form, setForm] = useState<ExpenseFormState>(() => createEmptyForm(""));
   const [submitting, setSubmitting] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -188,7 +189,7 @@ export function ExpensesManager({
 
   function openCreate() {
     setEditingExpense(null);
-    setForm(createEmptyForm(defaultDate));
+    setForm(createEmptyForm(isoToZonedDateAndTime(new Date().toISOString(), timeZone).date));
     setFieldErrors({});
     setFormError(null);
     setStatusMessage(null);

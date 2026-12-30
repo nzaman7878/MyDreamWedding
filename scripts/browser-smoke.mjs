@@ -1,0 +1,82 @@
+import assert from "node:assert/strict";
+import { randomBytes, randomInt } from "node:crypto";
+import { existsSync } from "node:fs";
+import { promisify } from "node:util";
+import { spawn, execFile } from "node:child_process";
+import { setTimeout as delay } from "node:timers/promises";
+import { MongoMemoryReplSet } from "mongodb-memory-server-core";
+import { chromium } from "playwright";
+
+const local = "C:/Program Files/MongoDB/Server/6.0/bin/mongod.exe";
+const replica = await MongoMemoryReplSet.create({
+  binary: { systemBinary: process.env.MONGOMS_SYSTEM_BINARY || (existsSync(local) ? local : undefined) },
+  replSet: { count: 1, storageEngine: "wiredTiger" },
+});
+const secret = () => randomBytes(32).toString("hex");
+const port = String(randomInt(20000, 45000));
+const origin = "http://127.0.0.1:" + port;
+const env = {
+  ...process.env, NODE_ENV: "production", APP_URL: origin, MONGODB_URI: replica.getUri("browser_smoke"),
+  TOKEN_HMAC_SECRET: secret(), CRON_SECRET: secret(), SESSION_SECRET: secret(),
+  IMAGEKIT_PUBLIC_KEY: "fixture", IMAGEKIT_PRIVATE_KEY: secret(), IMAGEKIT_URL_ENDPOINT: "https://images.invalid",
+  RESEND_API_KEY: "fixture", EMAIL_FROM: "fixture@example.com",
+};
+
+let server, browser;
+try {
+  await promisify(execFile)(process.execPath, ["--conditions=react-server", "--import", "tsx", "scripts/indexes.ts", "--apply"],
+    { env, timeout: 60000, windowsHide: true });
+  server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", port],
+    { env, stdio: "inherit", windowsHide: true });
+  for (let i = 0; i < 60; i++) {
+    assert.equal(server.exitCode, null);
+    if (await fetch(origin).then(r => r.ok).catch(() => false)) break;
+    await delay(500);
+  }
+  browser = await chromium.launch({ channel: process.env.SMOKE_BROWSER || "chrome" });
+  const page = await browser.newPage({ baseURL: origin, reducedMotion: "reduce" });
+  page.setDefaultTimeout(12000);
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  async function submit(fields, destination) {
+    for (const [name, value] of Object.entries(fields)) {
+      await page.locator('input[name="' + name + '"]').fill(value);
+    }
+    await page.locator('form button[type="submit"]').click();
+    await page.waitForURL(origin + destination);
+  }
+  await page.goto("/signup", { waitUntil: "networkidle" });
+  await submit({ name: "Aditi Rao", email: "smoke@example.com", password: secret() }, "/onboarding/create-wedding");
+  await submit({ brideName: "Aditi", groomName: "Rohan", city: "Jaipur", state: "Rajasthan",
+    weddingDate: (new Date().getUTCFullYear() + 1) + "-11-20" }, "/app");
+
+  for (const width of [390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const suffix of ["", "/guests", "/tasks", "/events", "/vendors", "/expenses", "/photos",
+      "/photos/qr", "/settings/members", "/settings/wedding", "/website", "/livestream"]) {
+      const path = "/app" + suffix;
+      const response = await page.goto(path);
+      assert.equal(response.status(), 200, path);
+      assert.equal(new URL(page.url()).pathname, path);
+      await page.locator("main").first().waitFor();
+      const overflow = await page.evaluate(async () => {
+        await document.fonts.ready;
+        return document.documentElement.scrollWidth - window.innerWidth;
+      });
+      assert.ok(overflow <= 1, path + " overflows by " + overflow + "px at " + width);
+      if (width === 390 && !suffix) {
+        const open = page.getByRole("button", { name: "Open navigation menu" });
+        await open.click();
+        await page.getByRole("button", { name: "Close navigation menu" }).waitFor();
+        await page.keyboard.press("Escape");
+        await page.locator('button[aria-label="Open navigation menu"]:focus').waitFor();
+      }
+    }
+    console.log("Workspace pages passed at", width);
+  }
+  assert.deepEqual(errors, []);
+} finally {
+  await browser?.close();
+  server?.kill();
+  await replica.stop();
+}

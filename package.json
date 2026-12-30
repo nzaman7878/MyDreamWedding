@@ -13,6 +13,7 @@
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint . --max-warnings=0",
+    "test:browser": "node scripts/browser-smoke.mjs",
     "test": "vitest run"
   },
   "dependencies": {
@@ -36,6 +37,7 @@
     "eslint-config-next": "^16.2.0",
     "jsdom": "^27.0.0",
     "mongodb-memory-server-core": "11.5.0",
+    "playwright": "^1.66.1",
     "postcss": "^8.5.0",
     "tailwindcss": "^4.1.0",
     "tsx": "^4.23.18",

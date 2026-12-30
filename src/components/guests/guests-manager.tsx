@@ -1,5 +1,7 @@
 "use client";
 
+import { ListPagination } from "@/components/ui/list-pagination";
+
 import { CampaignHistory } from "./campaign-history";
 import { useState, type FormEvent } from "react";
 import {
@@ -17,7 +19,7 @@ import {
   TextAreaField,
 } from "@/components/ui";
 import type { PagePagination } from "@/server/http/response";
-import type { EmailBatchProgress, EnqueueEmailBatchResult } from "@/modules/email-jobs/service";
+import { useCampaigns } from "./use-campaigns";
 import type { RsvpStatus } from "@/modules/guests/models";
 import type { GuestSummary, RsvpSummary } from "@/modules/guests/service";
 
@@ -92,15 +94,6 @@ interface GuestShareState {
   whatsappUrl: string;
 }
 
-interface ActiveBatchState {
-  label: string;
-  batchId: string;
-  progress: EmailBatchProgress | null;
-  skippedMissingEmail: number;
-  skippedIneligible: number;
-  skippedDuplicate: number;
-}
-
 export interface GuestsManagerProps {
   initialGuests: GuestSummary[];
   initialPagination: PagePagination;
@@ -131,10 +124,6 @@ export function GuestsManager({
   const [shareState, setShareState] = useState<GuestShareState | null>(null);
   const [copiedShareLink, setCopiedShareLink] = useState(false);
   const [copyFallbackMessage, setCopyFallbackMessage] = useState<string | null>(null);
-  const [campaignBusyKey, setCampaignBusyKey] = useState<string | null>(null);
-  const [activeBatch, setActiveBatch] = useState<ActiveBatchState | null>(null);
-  const [batchRefreshing, setBatchRefreshing] = useState(false);
-  const [batchRetrying, setBatchRetrying] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -330,116 +319,10 @@ export function GuestsManager({
     }
   }
 
-  async function refreshBatchProgress(batchId: string) {
-    setBatchRefreshing(true);
-    try {
-      const response = await fetch(`/api/email-batches/${encodeURIComponent(batchId)}`);
-      if (!response.ok) {
-        const payload = (await response.json().catch(() => null)) as ErrorPayload | null;
-        setFormError(payload?.error?.message ?? "Unable to load email batch progress.");
-        return;
-      }
-      const payload = (await response.json()) as { data: EmailBatchProgress };
-      setActiveBatch((prev) =>
-        prev && prev.batchId === batchId ? { ...prev, progress: payload.data } : prev,
-      );
-    } catch {
-      setFormError("Unable to reach the server. Please try again.");
-    } finally {
-      setBatchRefreshing(false);
-    }
-  }
-
-  async function enqueueEmailCampaign(params: {
-    busyKey: string;
-    label: string;
-    url: string;
-    body?: Record<string, unknown>;
-  }) {
-    setCampaignBusyKey(params.busyKey);
-    setFormError(null);
-    setStatusMessage(null);
-    try {
-      const response = await fetch(params.url, {
-        method: "POST",
-        headers: params.body ? { "Content-Type": "application/json" } : undefined,
-        body: params.body ? JSON.stringify(params.body) : undefined,
-      });
-      if (!response.ok) {
-        const payload = (await response.json().catch(() => null)) as ErrorPayload | null;
-        setFormError(payload?.error?.message ?? "Unable to queue emails.");
-        return;
-      }
-      const payload = (await response.json()) as { data: EnqueueEmailBatchResult };
-      const { batchId, jobsCreated, skippedMissingEmail, skippedIneligible, skippedDuplicate } =
-        payload.data;
-
-      if (jobsCreated === 0 || !batchId) {
-        const reasons: string[] = [];
-        if (skippedDuplicate > 0) reasons.push(`${skippedDuplicate} already queued`);
-        if (skippedMissingEmail > 0) reasons.push(`${skippedMissingEmail} missing email`);
-        if (skippedIneligible > 0) reasons.push(`${skippedIneligible} ineligible`);
-        setStatusMessage(
-          reasons.length > 0
-            ? `No new emails queued (${reasons.join(", ")}).`
-            : "No eligible guests found to email.",
-        );
-        return;
-      }
-
-      setActiveBatch({
-        label: params.label,
-        batchId,
-        progress: null,
-        skippedMissingEmail,
-        skippedIneligible,
-        skippedDuplicate,
-      });
-      setStatusMessage(
-        `Queued ${jobsCreated} ${jobsCreated === 1 ? "email" : "emails"} for delivery.`,
-      );
-      await refreshBatchProgress(batchId);
-    } catch {
-      setFormError("Unable to reach the server. Please try again.");
-    } finally {
-      setCampaignBusyKey(null);
-    }
-  }
-
-  async function handleRetryFailedBatch() {
-    if (!activeBatch) return;
-    setBatchRetrying(true);
-    setFormError(null);
-    setStatusMessage(null);
-    try {
-      const response = await fetch(
-        `/api/email-batches/${encodeURIComponent(activeBatch.batchId)}/retry-failed`,
-        { method: "POST" },
-      );
-      if (!response.ok) {
-        const payload = (await response.json().catch(() => null)) as ErrorPayload | null;
-        setFormError(payload?.error?.message ?? "Unable to retry failed emails.");
-        return;
-      }
-      const payload = (await response.json()) as {
-        data: { retriedCount: number; batch: EmailBatchProgress };
-      };
-      setActiveBatch((prev) =>
-        prev && prev.batchId === payload.data.batch.batchId
-          ? { ...prev, progress: payload.data.batch }
-          : prev,
-      );
-      setStatusMessage(
-        `Queued ${payload.data.retriedCount} failed ${
-          payload.data.retriedCount === 1 ? "email" : "emails"
-        } for retry.`,
-      );
-    } catch {
-      setFormError("Unable to reach the server. Please try again.");
-    } finally {
-      setBatchRetrying(false);
-    }
-  }
+  const {
+    campaignBusyKey, activeBatch, setActiveBatch, batchRefreshing, batchRetrying,
+    refreshBatchProgress, enqueueEmailCampaign, handleRetryFailedBatch,
+  } = useCampaigns(setFormError, setStatusMessage);
 
   async function handleDelete(guest: GuestSummary) {
     setBusyId(guest.id);
@@ -1081,31 +964,12 @@ export function GuestsManager({
             </TableBody>
           </Table>
 
-          {pagination.totalPages > 1 ? (
-            <div className="flex flex-wrap items-center justify-between gap-base">
-              <p className="text-[13px] tabular-nums text-on-surface-secondary">
-                Page {pagination.page} of {pagination.totalPages} · {pagination.total} guests
-              </p>
-              <div className="flex gap-sm">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={pagination.page <= 1 || loadingList}
-                  onClick={() => void fetchGuests(filters, pagination.page - 1)}
-                >
-                  Previous
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={pagination.page >= pagination.totalPages || loadingList}
-                  onClick={() => void fetchGuests(filters, pagination.page + 1)}
-                >
-                  Next
-                </Button>
-              </div>
-            </div>
-          ) : null}
+          <ListPagination
+            pagination={pagination}
+            label="guests"
+            busy={loadingList}
+            onPage={page => void fetchGuests(filters, page)}
+          />
         </>
       )}
     </div>

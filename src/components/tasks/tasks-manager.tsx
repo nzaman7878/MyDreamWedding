@@ -1,5 +1,7 @@
 "use client";
 
+import { ListPagination } from "@/components/ui/list-pagination";
+
 import { useState, type FormEvent } from "react";
 import {
   Badge,
@@ -801,31 +803,12 @@ export function TasksManager({
             </TableBody>
           </Table>
 
-          {pagination.totalPages > 1 ? (
-            <div className="flex flex-wrap items-center justify-between gap-base">
-              <p className="text-[13px] tabular-nums text-on-surface-secondary">
-                Page {pagination.page} of {pagination.totalPages} · {pagination.total} tasks
-              </p>
-              <div className="flex gap-sm">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={pagination.page <= 1 || loadingList}
-                  onClick={() => void fetchTasks(activeView, filters, pagination.page - 1)}
-                >
-                  Previous
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={pagination.page >= pagination.totalPages || loadingList}
-                  onClick={() => void fetchTasks(activeView, filters, pagination.page + 1)}
-                >
-                  Next
-                </Button>
-              </div>
-            </div>
-          ) : null}
+          <ListPagination
+            pagination={pagination}
+            label="tasks"
+            busy={loadingList}
+            onPage={page => void fetchTasks(activeView, filters, page)}
+          />
         </>
       )}
     </div>

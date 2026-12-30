@@ -1,5 +1,8 @@
 "use client";
 
+import { formatPaiseForInput, parseRupeesToPaise } from "@/lib/money";
+import { ListPagination } from "@/components/ui/list-pagination";
+
 import { useState, type FormEvent } from "react";
 import {
   Badge,
@@ -92,28 +95,6 @@ const EMPTY_FORM: VendorFormState = {
   eventIds: [],
   notes: "",
 };
-
-function parseRupeesToPaise(input: string): { ok: true; value: number | null } | { ok: false; error: string } {
-  const trimmed = input.trim();
-  if (!trimmed) return { ok: true, value: null };
-  if (!/^\d+(?:\.\d{1,2})?$/.test(trimmed)) {
-    return { ok: false, error: "Enter a valid amount in rupees (up to 2 decimal places)" };
-  }
-  const [rupeePart = "0", paisePart = ""] = trimmed.split(".");
-  const normalizedPaise = paisePart.padEnd(2, "0");
-  const total = BigInt(rupeePart) * 100n + BigInt(normalizedPaise);
-  if (total > 100_000_000_000n) {
-    return { ok: false, error: "Amount exceeds the allowed limit" };
-  }
-  return { ok: true, value: Number(total) };
-}
-
-function formatPaiseForInput(paise: number | null): string {
-  if (paise === null) return "";
-  const whole = Math.floor(paise / 100);
-  const rem = paise % 100;
-  return rem === 0 ? String(whole) : `${whole}.${String(rem).padStart(2, "0")}`;
-}
 
 function buildVendorsQueryString(filters: FilterState, page: number, limit: number) {
   const params = new URLSearchParams();
@@ -259,7 +240,9 @@ export function VendorsManager({
       return;
     }
 
-    const parsedCost = parseRupeesToPaise(form.totalAgreedCostRupees);
+    const parsedCost = form.totalAgreedCostRupees.trim()
+      ? parseRupeesToPaise(form.totalAgreedCostRupees, { allowZero: true })
+      : { ok: true as const, value: null };
     if (!parsedCost.ok) {
       setFieldErrors({ totalAgreedCostPaise: parsedCost.error });
       return;
@@ -991,31 +974,12 @@ export function VendorsManager({
             </TableBody>
           </Table>
 
-          {pagination.totalPages > 1 ? (
-            <div className="flex flex-wrap items-center justify-between gap-base">
-              <p className="text-[13px] tabular-nums text-on-surface-secondary">
-                Page {pagination.page} of {pagination.totalPages} · {pagination.total} vendors
-              </p>
-              <div className="flex gap-sm">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={pagination.page <= 1 || loadingList}
-                  onClick={() => void fetchVendors(filters, pagination.page - 1)}
-                >
-                  Previous
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={pagination.page >= pagination.totalPages || loadingList}
-                  onClick={() => void fetchVendors(filters, pagination.page + 1)}
-                >
-                  Next
-                </Button>
-              </div>
-            </div>
-          ) : null}
+          <ListPagination
+            pagination={pagination}
+            label="vendors"
+            busy={loadingList}
+            onPage={page => void fetchVendors(filters, page)}
+          />
         </>
       )}
         </>

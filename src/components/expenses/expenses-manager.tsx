@@ -1,5 +1,7 @@
 "use client";
 
+import { ListPagination } from "@/components/ui/list-pagination";
+
 import { useState, type FormEvent } from "react";
 import {
   Badge,
@@ -690,31 +692,12 @@ export function ExpensesManager({
             </TableBody>
           </Table>
 
-          {pagination.totalPages > 1 ? (
-            <div className="flex flex-wrap items-center justify-between gap-base">
-              <p className="text-[13px] tabular-nums text-on-surface-secondary">
-                Page {pagination.page} of {pagination.totalPages} · {pagination.total} expenses
-              </p>
-              <div className="flex gap-sm">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={pagination.page <= 1 || loadingList}
-                  onClick={() => void fetchExpenses(filters, pagination.page - 1)}
-                >
-                  Previous
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={pagination.page >= pagination.totalPages || loadingList}
-                  onClick={() => void fetchExpenses(filters, pagination.page + 1)}
-                >
-                  Next
-                </Button>
-              </div>
-            </div>
-          ) : null}
+          <ListPagination
+            pagination={pagination}
+            label="expenses"
+            busy={loadingList}
+            onPage={page => void fetchExpenses(filters, page)}
+          />
         </>
       )}
     </div>

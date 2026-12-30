@@ -38,7 +38,7 @@ export function AuthShell({
           src={imageSrc}
           alt={imageAlt}
           fill
-          priority
+          preload
           sizes="50vw"
           className="object-cover"
         />

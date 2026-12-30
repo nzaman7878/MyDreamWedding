@@ -32,7 +32,7 @@ describe("CreateWeddingForm", () => {
             error: {
               code: "VALIDATION_ERROR",
               message: "Invalid request data",
-              details: { "location.city": "Wedding city is required" },
+              details: { "location.city": "Wedding city is required", title: "Shorten the title" },
             },
           }),
           { status: 400, headers: { "Content-Type": "application/json" } },
@@ -46,6 +46,8 @@ describe("CreateWeddingForm", () => {
       );
 
     render(<CreateWeddingForm />);
+    const extras = screen.getByLabelText(/Wedding title/).closest("details");
+    expect(extras?.open).toBe(false);
     fireEvent.change(screen.getByLabelText(/Bride's name/), { target: { value: "Meera" } });
     fireEvent.change(screen.getByLabelText(/Groom's name/), { target: { value: "Aarav" } });
     fireEvent.change(screen.getByLabelText(/Primary wedding date/), {
@@ -54,6 +56,7 @@ describe("CreateWeddingForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Create Wedding Workspace" }));
 
     expect(await screen.findByText("Wedding city is required")).toBeTruthy();
+    expect(extras?.open).toBe(true);
     expect(pushMock).not.toHaveBeenCalled();
 
     fireEvent.change(screen.getByLabelText(/Wedding city/), { target: { value: "Udaipur" } });

@@ -26,8 +26,8 @@ export default async function CreateWeddingPage() {
     <AuthShell
       imageSrc="/images/hero-udaipur-wedding.jpg"
       imageAlt="Sunlit sandstone mandap in a Udaipur courtyard dressed in ivory linen and white jasmine"
-      panelTitle="Your celebration, thoughtfully centred."
-      panelDescription="Once created, you become the first Admin and can invite parents, siblings, and family coordinators."
+      panelTitle="Plan together."
+      panelDescription="You’ll be the first admin. Invite family to help with guests, ceremonies and payments when you’re ready."
     >
       <CreateWeddingForm />
     </AuthShell>

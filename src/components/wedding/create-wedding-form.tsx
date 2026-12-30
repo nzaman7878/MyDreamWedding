@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Button, InputField, SelectField, TextAreaField } from "@/components/ui";
 
 interface ErrorPayload {
@@ -21,6 +21,7 @@ const TIMEZONE_OPTIONS = [
 ] as const;
 
 export function CreateWeddingForm() {
+  const extras = useRef<HTMLDetailsElement>(null);
   const router = useRouter();
   const [brideName, setBrideName] = useState("");
   const [groomName, setGroomName] = useState("");
@@ -74,7 +75,9 @@ export function CreateWeddingForm() {
           return;
         }
         if (payload?.error?.details) {
-          setFieldErrors(payload.error.details);
+          const errors = payload.error.details;
+          if (extras.current && (errors.title || errors.description)) extras.current.open = true;
+          setFieldErrors(errors);
         }
         setFormError(payload?.error?.message ?? "Unable to create wedding. Please try again.");
         return;
@@ -91,22 +94,19 @@ export function CreateWeddingForm() {
 
   return (
     <div>
-      <div className="mb-xl">
-        <p className="mb-xs text-xs font-medium uppercase leading-4 tracking-[0.14em] text-on-surface-secondary">
-          Step One of Your Workspace
-        </p>
+      <div className="mb-base">
         <h1 className="font-editorial text-[32px] font-medium leading-[38px] text-on-surface md:text-[38px] md:leading-[44px]">
-          Tell us about the celebration
+          Your wedding details
         </h1>
         <p className="mt-xs text-sm leading-[22px] text-on-surface-secondary">
-          Set up your wedding details now. You can update them or invite family organisers anytime.
+          Start with your names, date and city. You can change these later.
         </p>
       </div>
 
       <form
         onSubmit={handleSubmit}
         noValidate
-        className="flex flex-col gap-lg rounded-md border border-outline bg-surface-elevated p-lg sm:p-xl"
+        className="flex flex-col gap-base rounded-md border border-outline bg-surface-elevated p-base sm:p-xl"
       >
         {formError ? (
           <div
@@ -178,25 +178,33 @@ export function CreateWeddingForm() {
           />
         </div>
 
-        <InputField
-          label="Wedding title (optional)"
-          name="title"
-          placeholder="Aarav & Meera"
-          hint="Shown across your dashboard, invitations, and wedding website."
-          value={title}
-          onChange={(event) => setTitle(event.target.value)}
-          error={fieldErrors.title}
-        />
+        <details ref={extras} className="border-t border-outline">
+          <summary className="flex min-h-11 cursor-pointer items-center justify-between text-sm font-semibold text-primary group">
+            Wedding title and welcome note (optional)
+            <span aria-hidden="true" className="ml-sm group-open:rotate-180">⌄</span>
+          </summary>
+          <div className="grid gap-base pt-xs">
+            <InputField
+              label="Wedding title (optional)"
+              name="title"
+              placeholder={groomName.trim() && brideName.trim() ? `${groomName.trim()} & ${brideName.trim()}` : "Aarav & Meera"}
+              hint="Shown across your dashboard, invitations, and wedding website."
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              error={fieldErrors.title}
+            />
 
-        <TextAreaField
-          label="Short welcome note (optional)"
-          name="description"
-          placeholder="We are delighted to celebrate three days of love and laughter with you."
-          rows={3}
-          value={description}
-          onChange={(event) => setDescription(event.target.value)}
-          error={fieldErrors.description}
-        />
+            <TextAreaField
+              label="Short welcome note (optional)"
+              name="description"
+              placeholder="We are delighted to celebrate three days of love and laughter with you."
+              rows={3}
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+              error={fieldErrors.description}
+            />
+          </div>
+        </details>
 
         <Button type="submit" isLoading={submitting} className="w-full">
           {submitting ? "Creating Wedding..." : "Create Wedding Workspace"}

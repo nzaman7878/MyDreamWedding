@@ -15,6 +15,7 @@ import {
   TableRow,
   TextAreaField,
 } from "@/components/ui";
+import { VendorPicker } from "./vendor-picker";
 import { isoToZonedDateAndTime } from "@/lib/timezone";
 import { formatINR, formatWeddingDate } from "@/lib/format";
 import { formatPaiseForInput, parseRupeesToPaise } from "@/lib/money";
@@ -115,6 +116,7 @@ export interface ExpensesManagerProps {
   initialSummary?: ExpenseSummaryReport;
   activeEvents: ExpenseOption[];
   activeVendors: ExpenseOption[];
+  vendorPages?: number;
   timeZone: string;
 }
 
@@ -124,6 +126,7 @@ export function ExpensesManager({
   initialSummary,
   activeEvents,
   activeVendors,
+  vendorPages = 1,
   timeZone,
 }: ExpensesManagerProps) {
   const [expenses, setExpenses] = useState<ExpenseSummary[]>(initialExpenses);
@@ -219,15 +222,6 @@ export function ExpensesManager({
     editingExpense.event.archivedAt !== null &&
     !activeEvents.some((e) => e.id === editingExpense.event!.id)
       ? [{ value: editingExpense.event.id, label: `${editingExpense.event.name} (archived)` }]
-      : []),
-  ];
-
-  const vendorOptions = [
-    ...activeVendors.map((v) => ({ value: v.id, label: v.name })),
-    ...(editingExpense?.vendor &&
-    editingExpense.vendor.archivedAt !== null &&
-    !activeVendors.some((v) => v.id === editingExpense.vendor!.id)
-      ? [{ value: editingExpense.vendor.id, label: `${editingExpense.vendor.name} (archived)` }]
       : []),
   ];
 
@@ -423,10 +417,11 @@ export function ExpensesManager({
           value={filters.eventId}
           onChange={(event) => void fetchExpenses({ ...filters, eventId: event.target.value }, 1)}
         />
-        <SelectField
+        <VendorPicker
+          initial={activeVendors}
+          pages={vendorPages}
           label="Vendor"
           placeholder="All vendors"
-          options={activeVendors.map((v) => ({ value: v.id, label: v.name }))}
           value={filters.vendorId}
           onChange={(event) => void fetchExpenses({ ...filters, vendorId: event.target.value }, 1)}
         />
@@ -562,11 +557,14 @@ export function ExpensesManager({
               onChange={(event) => setForm((prev) => ({ ...prev, eventId: event.target.value }))}
               error={fieldErrors.eventId}
             />
-            <SelectField
+            <VendorPicker
+              key={editingExpense?.id ?? "new"}
+              initial={activeVendors}
+              pages={vendorPages}
+              linked={editingExpense?.vendor}
               label="Vendor (optional)"
               name="vendorId"
               placeholder="No vendor linked"
-              options={vendorOptions}
               value={form.vendorId}
               onChange={(event) => setForm((prev) => ({ ...prev, vendorId: event.target.value }))}
               error={fieldErrors.vendorId}

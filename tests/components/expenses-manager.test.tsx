@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { VendorPicker } from "../../src/components/expenses/vendor-picker";
 import { ExpensesManager } from "../../src/components/expenses/expenses-manager";
 import { parseRupeesToPaise } from "../../src/lib/money";
 import type { ExpenseSummary } from "../../src/modules/expenses/service";
@@ -38,6 +39,21 @@ describe("money helper", () => {
 });
 
 describe("ExpensesManager", () => {
+  test("pages and searches beyond the first 100 vendors while preserving the selection", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(Response.json({ data: [], pagination: { page: 2, totalPages: 6 } }))
+      .mockResolvedValueOnce(Response.json({ data: [{ id: "101", name: "Zoya" }], pagination: { page: 1, totalPages: 1 } }));
+    render(<VendorPicker label="Vendor" initial={[]} pages={6} value="old" onChange={() => {}}
+      linked={{ id: "old", name: "Prior" }} />);
+    fireEvent.click(screen.getByText("Find another vendor"));
+    fireEvent.click(screen.getByText("Next vendors"));
+    await screen.findByText(/Page 2 of 6/);
+    fireEvent.change(screen.getByLabelText("Search vendors"), { target: { value: "Zoya" } });
+    fireEvent.click(screen.getByRole("button", { name: "Search vendors" }));
+    expect(await screen.findByText("Zoya")).toBeTruthy();
+    expect(screen.getByText("Prior")).toBeTruthy();
+    expect(fetchMock.mock.calls[1]?.[0]).toContain("search=Zoya");
+  });
   test("rejects >2 decimal places inline and saves exact integer paise", async () => {
     const fetchMock = vi
       .spyOn(globalThis, "fetch")

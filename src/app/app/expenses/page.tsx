@@ -25,7 +25,7 @@ export default async function ExpensesPage() {
   const [wedding, events, vendorList, expenseList, expenseSummary] = await Promise.all([
     getWeddingById(workspace.context.weddingId),
     listEvents(workspace.context.weddingId, { includeArchived: false }),
-    listVendors(workspace.context.weddingId, { page: 1, limit: 100, includeArchived: false }),
+    listVendors(workspace.context.weddingId, { page: 1, limit: 20, includeArchived: false }),
     listExpenses(workspace.context.weddingId, { page: 1, limit: 20 }),
     getExpenseSummary(workspace.context.weddingId),
   ]);
@@ -36,6 +36,7 @@ export default async function ExpensesPage() {
       initialPagination={expenseList.pagination}
       initialSummary={expenseSummary}
       activeEvents={events.map((e) => ({ id: e.id, name: e.name }))}
+      vendorPages={vendorList.pagination.totalPages}
       activeVendors={vendorList.data.map((v) => ({ id: v.id, name: v.name }))}
       timeZone={wedding.timeZone}
     />

@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { Pavilion } from "@/components/ui/pavilion";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Badge, Card, CardDescription, CardHeader, CardTitle, EmptyState } from "@/components/ui";
-import { formatINR, formatWeddingDate, formatWeddingDateTime } from "@/lib/format";
+import { Badge, EmptyState } from "@/components/ui";
+import { formatINR, formatWeddingDate, formatWeddingTime } from "@/lib/format";
 import { isTaskOverdue } from "@/modules/tasks/overdue";
 import type { TaskStatus } from "@/modules/tasks/models";
 import { getDashboardOverview } from "@/modules/wedding/dashboard";
@@ -46,40 +47,61 @@ export default async function DashboardPage() {
   const dateLabel = formatWeddingDate(wedding.weddingDate, wedding.timeZone);
   const countdownText = formatCountdown(countdown.daysRemaining);
 
+  const { summary } = overview;
+  const { tasks, rsvps } = summary;
+  const nextStep = !summary.events ? ["Plan your first ceremony", "/app/events"]
+    : !summary.guests ? ["Start your guest list", "/app/guests"]
+    : rsvps.pending ? [`Review ${rsvps.pending} pending RSVP${rsvps.pending === 1 ? "" : "s"}`, "/app/guests?pending=1"]
+    : tasks.total > tasks.completed ? ["Review open tasks", "/app/tasks"]
+    : ["Review your schedule", "/app/events"];
+  const stats = [
+    ["Households", summary.guests, "/app/guests"],
+    ["People attending", rsvps.totalPeopleAttending, "/app/guests"],
+    ["Tasks done", `${tasks.completed} / ${tasks.total}`, "/app/tasks"],
+    ["Total expenses", formatINR(summary.totalExpensePaise), "/app/expenses"],
+  ] as const;
+
   return (
-    <div className="flex flex-col gap-xl">
-      {/* Editorial Wedding Identity Banner */}
-      <section className="flex flex-col justify-between gap-lg rounded-md border border-outline bg-surface-elevated p-lg sm:flex-row sm:items-center">
-        <div className="flex flex-col gap-xs">
-          <p className="text-xs font-medium uppercase leading-4 tracking-[0.14em] text-on-surface-secondary">
-            Wedding Workspace
-          </p>
-          <h1 className="font-editorial text-[32px] font-medium leading-[38px] text-on-surface md:text-[38px] md:leading-[44px]">
-            {displayTitle}
-          </h1>
-          <p className="text-sm leading-[22px] tabular-nums text-on-surface-secondary">
+    <div className="flex w-full flex-col gap-lg [overflow-wrap:anywhere]">
+      <section className="relative isolate flex flex-wrap items-center justify-between gap-base overflow-hidden rounded-md bg-primary p-lg text-white sm:px-xl sm:py-10">
+        <Pavilion className="absolute bottom-0 right-0 -z-10 w-[31%] text-accent opacity-60 sm:hidden xl:left-1/2 xl:block xl:-translate-x-1/2" />
+        <div className="xl:max-w-[35%]">
+          <h1 className="font-editorial text-4xl font-medium leading-tight sm:text-5xl">{displayTitle}</h1>
+          <p className="mt-xs text-sm tabular-nums text-surface-muted">
             {locationParts ? `${dateLabel} · ${locationParts}` : dateLabel}
           </p>
         </div>
-        <div className="border-t border-outline pt-base sm:border-t-0 sm:pt-0 sm:text-right">
-          <p className="font-editorial text-[28px] font-medium leading-8 tabular-nums text-primary">
-            {countdownText.value}
-          </p>
-          <p className="mt-0.5 text-[13px] leading-5 text-on-surface-secondary">
-            {countdownText.caption}
-          </p>
+        <div className="max-sm:max-w-[66%] sm:text-right">
+          <p className="font-editorial text-4xl font-medium italic lining-nums sm:text-5xl">{countdownText.value}</p>
+          <p className="text-sm text-surface-muted">{countdownText.caption}</p>
         </div>
       </section>
 
-      {/* Available workspace summary & honest empty states */}
-      <div className="grid grid-cols-1 gap-lg lg:grid-cols-12">
-        <div className="flex flex-col gap-lg lg:col-span-8">
-          <section className="rounded-md border border-outline bg-surface-elevated p-lg">
-            <div className="mb-base flex items-center justify-between gap-base">
-              <h2 className="text-xl font-semibold leading-7 text-on-surface">
-                Upcoming Events
+      <nav aria-label="Planning progress" className="grid grid-cols-2 gap-y-base border-b border-outline-strong pb-lg md:grid-cols-4">
+        {stats.map(([label, value, href]) => (
+          <Link key={label} href={href} className="group pl-md even:border-l md:border-l border-outline-strong md:first:border-0">
+            <span className="block text-sm text-on-surface-secondary group-hover:underline">{label}</span>
+            <strong className="mt-xs block text-xl font-semibold tabular-nums text-primary lg:text-2xl">{value}</strong>
+            {label === "Tasks done" && tasks.total > 0 &&
+              <progress aria-label="Tasks complete" className="mt-sm block h-1 w-2/3 accent-primary" value={tasks.completed} max={tasks.total} />}
+          </Link>
+        ))}
+      </nav>
+      <div className="flex flex-wrap items-center justify-between gap-md">
+        <Link className="inline-flex min-h-11 items-center gap-lg rounded-sm bg-primary px-base text-sm font-semibold text-white hover:bg-primary-hover" href={nextStep[1]}>
+          {nextStep[0]} <span aria-hidden="true">→</span>
+        </Link>
+        <Link className="inline-flex min-h-11 items-center text-sm font-medium hover:underline" href="/app/vendors">
+          {summary.vendors} {summary.vendors === 1 ? "vendor" : "vendors"} · Manage vendors
+        </Link>
+      </div>
+      <div className="grid gap-xl lg:grid-cols-2">
+          <section className="min-w-0">
+            <div className="flex items-center justify-between gap-base border-b border-outline-strong pb-sm">
+              <h2 className="font-editorial text-3xl font-semibold leading-8 text-on-surface">
+                Celebrations
               </h2>
-              <Link href="/app/events" className="text-xs font-medium text-primary hover:underline">
+              <Link href="/app/events" className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline">
                 {overview.summary.events === 1
                   ? "View 1 event"
                   : overview.summary.events > 1
@@ -105,14 +127,18 @@ export default async function DashboardPage() {
                 {overview.upcomingEvents.map((event) => (
                   <div
                     key={event.id}
-                    className="flex flex-col justify-between gap-xs py-md sm:flex-row sm:items-center"
+                    className="flex items-center gap-base py-base"
                   >
+                    <time dateTime={event.startsAt} className="flex w-14 shrink-0 flex-col items-center border-r border-outline-strong pr-md text-primary">
+                      <span className="font-editorial text-3xl font-semibold leading-8 lining-nums">{formatWeddingDate(event.startsAt, wedding.timeZone).split(" ")[0]}</span>
+                      <span className="text-sm">{formatWeddingDate(event.startsAt, wedding.timeZone).split(" ")[1]?.slice(0, 3)}</span>
+                    </time>
                     <div>
-                      <p className="text-sm font-semibold leading-5 text-on-surface">
+                      <p className="text-base font-semibold leading-5 text-on-surface">
                         {event.name}
                       </p>
                       <p className="text-[13px] leading-5 tabular-nums text-on-surface-secondary">
-                        {formatWeddingDateTime(event.startsAt, wedding.timeZone)}
+                        {formatWeddingTime(event.startsAt, wedding.timeZone)}
                         {event.venueName ? ` · ${event.venueName}` : ""}
                       </p>
                     </div>
@@ -122,10 +148,10 @@ export default async function DashboardPage() {
             )}
           </section>
 
-          <section className="rounded-md border border-outline bg-surface-elevated p-lg">
-            <div className="mb-base flex items-center justify-between gap-base">
-              <h2 className="text-xl font-semibold leading-7 text-on-surface">Upcoming Tasks</h2>
-              <Link href="/app/tasks" className="text-xs font-medium text-primary hover:underline">
+          <section className="min-w-0">
+            <div className="flex items-center justify-between gap-base border-b border-outline-strong pb-sm">
+              <h2 className="font-editorial text-3xl font-semibold leading-8 text-on-surface">Family checklist</h2>
+              <Link href="/app/tasks" className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline">
                 {overview.summary.tasks.total > 0
                   ? `${overview.summary.tasks.completed} / ${overview.summary.tasks.total} completed`
                   : "Manage tasks"}
@@ -201,92 +227,9 @@ export default async function DashboardPage() {
             )}
           </section>
         </div>
-
-        <div className="flex flex-col gap-lg lg:col-span-4">
-          <Card>
-            <CardHeader>
-              <div>
-                <CardTitle>Workspace Profile</CardTitle>
-                <CardDescription>
-                  Signed in as {workspace.context.role === "ADMIN" ? "Admin" : "Manager"}
-                </CardDescription>
-              </div>
-            </CardHeader>
-            <dl className="mt-base divide-y divide-outline text-sm">
-              <div className="flex items-center justify-between gap-base py-sm">
-                <dt className="text-on-surface-secondary">Events</dt>
-                <dd className="font-medium tabular-nums text-on-surface">
-                  {overview.summary.events}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-base py-sm">
-                <dt className="text-on-surface-secondary">Tasks</dt>
-                <dd className="font-medium tabular-nums text-on-surface">
-                  {overview.summary.tasks.completed} / {overview.summary.tasks.total}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-base py-sm">
-                <dt className="text-on-surface-secondary">Guests</dt>
-                <dd className="font-medium tabular-nums text-on-surface">
-                  {overview.summary.guests}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-base py-sm">
-                <dt className="text-on-surface-secondary">RSVPs Attending</dt>
-                <dd className="font-medium tabular-nums text-on-surface">
-                  {overview.summary.rsvps.attending} ({overview.summary.rsvps.totalPeopleAttending}{" "}
-                  {overview.summary.rsvps.totalPeopleAttending === 1 ? "person" : "people"})
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-base py-sm">
-                <dt className="text-on-surface-secondary">RSVPs Pending</dt>
-                <dd className="font-medium tabular-nums text-on-surface">
-                  {overview.summary.rsvps.pending}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-base py-sm">
-                <dt className="text-on-surface-secondary">Not Attending</dt>
-                <dd className="font-medium tabular-nums text-on-surface">
-                  {overview.summary.rsvps.notAttending}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-base py-sm">
-                <dt className="text-on-surface-secondary">Vendors</dt>
-                <dd className="font-medium tabular-nums text-on-surface">
-                  {overview.summary.vendors}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-base py-sm">
-                <dt className="text-on-surface-secondary">Total Expenses</dt>
-                <dd className="font-medium tabular-nums text-on-surface">
-                  {formatINR(overview.summary.totalExpensePaise)}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-base py-sm">
-                <dt className="text-on-surface-secondary">Couple</dt>
-                <dd className="font-medium text-on-surface">
-                  {wedding.brideName} &amp; {wedding.groomName}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-base py-sm">
-                <dt className="text-on-surface-secondary">Date</dt>
-                <dd className="tabular-nums text-on-surface">{dateLabel}</dd>
-              </div>
-              <div className="flex items-center justify-between gap-base py-sm">
-                <dt className="text-on-surface-secondary">Timezone</dt>
-                <dd className="text-on-surface">{wedding.timeZone}</dd>
-              </div>
-            </dl>
-            <div className="mt-base border-t border-outline pt-base">
-              <Link
-                href="/app/settings/wedding"
-                className="text-sm font-medium text-primary hover:underline"
-              >
-                Edit Wedding Details
-              </Link>
-            </div>
-          </Card>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-sm border-t border-outline text-sm text-on-surface-secondary">
+        <p>RSVPs · {rsvps.attending} attending · {rsvps.pending} pending · {rsvps.notAttending} declined</p>
+        <Link href="/app/settings/wedding" className="inline-flex min-h-11 items-center hover:underline">Edit Wedding Details</Link>
       </div>
     </div>
   );

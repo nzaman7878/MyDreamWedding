@@ -195,8 +195,8 @@ export function WorkspaceShell({
   }
 
   const navContent = (onNavigate?: () => void) => (
-    <nav aria-label="Workspace navigation" className="flex flex-1 flex-col gap-lg overflow-y-auto px-md py-base">
-      <div className="flex flex-col gap-xs">
+    <nav aria-label="Workspace navigation" className="flex flex-1 flex-col gap-md overflow-y-auto px-md py-sm">
+      <div className="flex flex-col">
         <p className="px-md text-[11px] font-semibold uppercase leading-4 tracking-[0.08em] text-on-surface-secondary">
           Workspace
         </p>
@@ -222,7 +222,7 @@ export function WorkspaceShell({
         })}
       </div>
 
-      <div className="flex flex-col gap-xs">
+      <div className="flex flex-col">
         <p className="px-md text-[11px] font-semibold uppercase leading-4 tracking-[0.08em] text-on-surface-secondary">
           Settings
         </p>
@@ -286,8 +286,8 @@ export function WorkspaceShell({
         Skip to main content
       </a>
       {/* Desktop persistent sidebar (248px) */}
-      <aside className="hidden min-h-dvh w-[248px] shrink-0 flex-col border-r border-outline bg-surface-elevated lg:flex">
-        <div className="border-b border-outline px-lg py-lg">
+      <aside className="sticky top-0 hidden h-dvh w-[248px] shrink-0 flex-col border-r border-outline bg-surface-elevated lg:flex">
+        <div className="border-b border-outline px-lg py-md">
           <Link
             href="/app"
             aria-label="MyDreamWedding dashboard"
@@ -313,7 +313,7 @@ export function WorkspaceShell({
 
       {/* Main workspace column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-[68px] items-center justify-between gap-base border-b border-outline bg-surface-elevated px-base lg:px-xl">
+        <header className="sticky top-0 z-20 flex h-[60px] lg:hidden items-center justify-between gap-base border-b border-outline bg-surface-elevated px-base lg:px-xl">
           <div className="flex min-w-0 items-center gap-md">
             <button
               ref={menuButtonRef}
@@ -343,22 +343,6 @@ export function WorkspaceShell({
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-sm">
-            <div className="hidden items-center gap-sm sm:flex">
-              <div
-                aria-hidden="true"
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-muted text-xs font-semibold text-on-surface"
-              >
-                {userInitials}
-              </div>
-              <div className="hidden md:block">
-                <p className="text-xs font-medium leading-4 text-on-surface">{userName}</p>
-                <p className="text-[12px] leading-4 text-on-surface-secondary">
-                  {role === "ADMIN" ? "Admin" : "Manager"}
-                </p>
-              </div>
-            </div>
-          </div>
         </header>
 
         {/* Mobile navigation drawer */}

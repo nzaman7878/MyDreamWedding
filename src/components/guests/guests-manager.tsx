@@ -95,6 +95,7 @@ interface GuestShareState {
 }
 
 export interface GuestsManagerProps {
+  initialPending?: boolean;
   initialGuests: GuestSummary[];
   initialPagination: PagePagination;
   initialRsvpSummary?: RsvpSummary;
@@ -102,6 +103,7 @@ export interface GuestsManagerProps {
 }
 
 export function GuestsManager({
+  initialPending = false,
   initialGuests,
   initialPagination,
   initialRsvpSummary,
@@ -110,7 +112,7 @@ export function GuestsManager({
   const [guests, setGuests] = useState<GuestSummary[]>(initialGuests);
   const [pagination, setPagination] = useState<PagePagination>(initialPagination);
   const [rsvpSummary, setRsvpSummary] = useState<RsvpSummary | null>(initialRsvpSummary ?? null);
-  const [filters, setFilters] = useState<FilterState>(EMPTY_FILTERS);
+  const [filters, setFilters] = useState<FilterState>(initialPending ? { ...EMPTY_FILTERS, rsvpStatus: "PENDING" } : EMPTY_FILTERS);
   const [searchDraft, setSearchDraft] = useState("");
   const [loadingList, setLoadingList] = useState(false);
 
@@ -523,7 +525,7 @@ export function GuestsManager({
 
         <details className="md:col-span-4 md:pt-5">
           <summary className="min-h-11 cursor-pointer rounded-sm border border-outline-strong bg-surface-elevated px-base py-md text-sm font-medium">
-            Filters {filters.rsvpStatus || filters.eventId ? "· applied" : ""}
+            Filters {filters.rsvpStatus === "PENDING" ? "· Pending" : filters.rsvpStatus || filters.eventId ? "· applied" : ""}
           </summary>
           <div className="grid gap-md py-md">
             <SelectField

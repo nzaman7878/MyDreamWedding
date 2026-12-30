@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-export default async function GuestsPage() {
+export default async function GuestsPage({ searchParams }: { searchParams: Promise<{ pending?: string }> }) {
   const workspace = await getServerWorkspaceContext();
   if (workspace.status === "unauthenticated") {
     redirect("/login");
@@ -20,14 +20,17 @@ export default async function GuestsPage() {
     redirect("/onboarding/create-wedding");
   }
 
+  const pending = (await searchParams).pending === "1";
   const [events, guestList, rsvpSummary] = await Promise.all([
     listEvents(workspace.context.weddingId, { includeArchived: false }),
-    listGuests(workspace.context.weddingId, { page: 1, limit: 20 }),
+    listGuests(workspace.context.weddingId, { page: 1, limit: 20, rsvpStatus: pending ? "PENDING" : undefined }),
     getRsvpSummary(workspace.context.weddingId),
   ]);
 
   return (
     <GuestsManager
+      key={String(pending)}
+      initialPending={pending}
       initialGuests={guestList.data}
       initialPagination={guestList.pagination}
       initialRsvpSummary={rsvpSummary}

@@ -199,6 +199,7 @@ describe("email delivery worker and cron endpoint", () => {
     });
 
     // Run bounded batch of 2 first -> exactly 2 sent
+    expect((await processEmailJobs({ timeBudgetMs: 0 })).claimed).toBe(0);
     const bounded = await processEmailJobs({ batchSize: 2, workerId: "worker-bound" });
     expect(bounded).toMatchObject({ claimed: 2, sent: 2 });
 

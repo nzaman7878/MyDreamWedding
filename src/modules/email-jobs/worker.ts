@@ -15,6 +15,8 @@ export const EMAIL_RETRY_DELAYS_MS = [5 * 60 * 1000, 30 * 60 * 1000] as const;
 
 export interface ProcessEmailBatchOptions {
   batchSize?: number;
+  timeBudgetMs?: number;
+  spacingMs?: number;
   now?: Date;
   workerId?: string;
 }
@@ -122,6 +124,7 @@ export async function processEmailJobs(
   options: ProcessEmailBatchOptions = {},
 ): Promise<ProcessEmailBatchResult> {
   const now = options.now ?? new Date();
+  const deadline = performance.now() + (options.timeBudgetMs ?? Infinity);
   const workerId = options.workerId ?? `worker_${randomUUID()}`;
   const rawBatchSize = options.batchSize ?? EMAIL_BATCH_DEFAULT_SIZE;
   const batchSize = Math.max(1, Math.min(Math.trunc(rawBatchSize), EMAIL_BATCH_MAX_SIZE));
@@ -139,6 +142,9 @@ export async function processEmailJobs(
   let cancelled = 0;
 
   for (let i = 0; i < batchSize; i += 1) {
+    if (i && options.spacingMs) await new Promise((resolve) => setTimeout(resolve, options.spacingMs));
+    // Leave headroom for the final provider request and database writes.
+    if (performance.now() >= deadline) break;
     const job = await claimNextEmailJob(workerId, now);
     if (!job) break;
     claimed += 1;

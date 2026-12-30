@@ -63,9 +63,7 @@ Vendor discovery calls OpenStreetMap Nominatim from the backend and requires **n
 ## 4. Resend Email & Vercel Cron
 
 1. Verify your sending domain (SPF + DKIM DNS records) in Resend and set `EMAIL_FROM` to a plain email on that domain.
-2. In `vercel.json`, `/api/internal/cron/process-emails` is configured with `schedule: "* * * * *"`:
-   - **Vercel Pro:** Runs every minute automatically with `Authorization: Bearer <CRON_SECRET>`.
-   - **Vercel Hobby (free tier):** Hobby plans only allow **daily** cron schedules (e.g. `"0 9 * * *"`). Adjust `vercel.json` or trigger `/api/internal/cron/process-emails` from an external authenticated scheduler if deploying on Hobby.
+2. Keep Vercel Cron at 03:00 UTC as a daily fallback. Enable the five-minute GitHub Actions schedule in `.github/workflows/email.yml` on the default branch. Configure the production environment variable `APP_URL` (canonical HTTPS origin) and secret `CRON_SECRET` matching Vercel. Restrict environment access to trusted branches and allow unattended runs. Verify a manual dispatch and scheduled runs before launch. Each run processes up to 20 shared jobs within a claim budget of 40 seconds. Monitor backlog, provider quotas, Actions usage and delayed or failed runs. Never rely on the daily fallback alone.
 3. Verify the worker rejects missing/invalid Bearer tokens (`401`) and processes queued jobs on a valid Bearer call (`200`, `Cache-Control: no-store`).
 
 ---

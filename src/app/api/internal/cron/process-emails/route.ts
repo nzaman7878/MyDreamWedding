@@ -5,6 +5,8 @@ import { errorResponse, ok } from "@/server/http/response";
 import { logger } from "@/server/logging/logger";
 import { timingSafeEqualString } from "@/server/security/crypto";
 
+export const maxDuration = 60;
+
 function assertCronAuthorized(request: Request): void {
   const authHeader = request.headers.get("authorization");
   if (!authHeader) {
@@ -26,7 +28,7 @@ function assertCronAuthorized(request: Request): void {
 export async function GET(request: Request): Promise<Response> {
   try {
     assertCronAuthorized(request);
-    const result = await processEmailJobs();
+    const result = await processEmailJobs({ timeBudgetMs: 40_000, spacingMs: 550 });
     return ok(result, { noStore: true });
   } catch (error) {
     logger.warn("Cron email processor rejected", {

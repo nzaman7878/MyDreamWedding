@@ -11,7 +11,7 @@ Use **Phase 01** through **Phase 41** for day-to-day work. The original PRD stag
 
 ## Decisions to settle before implementation
 
-- **Before Phase 22** — The API lists `POST /api/internal/jobs/email`. Project rules specify `/api/internal/cron/process-emails`. Use the project path, verify the scheduler HTTP method, align the API and deployment configuration and test the authenticated trigger. Avoid duplicate worker endpoints.
+- **Before Phase 22** — The API lists `GET /api/internal/cron/process-emails`. Project rules specify `/api/internal/cron/process-emails`. Use the project path, verify the scheduler HTTP method, align the API and deployment configuration and test the authenticated trigger. Avoid duplicate worker endpoints.
 - **Before Phase 30** — API section 83 proposes cover endpoints. Define confirmation and ownership checks before wiring PATCH. Accept only a server-verified final object for the current wedding and target.
 - **Before Phase 35** — A hash alone cannot reconstruct a QR link. Specify a reproducible high-entropy gallery token (for example, a dedicated server-keyed HMAC over a random per-gallery seed), store only its lookup hash and non-secret derivation metadata, and test link stability across restarts and key changes. Keep guest invitation tokens separate.
 - Apply the dated organiser photo clarifications at the end of the API, database and architecture documents to phases 32–34. Preserve the documented photo deletion response exception.
@@ -159,7 +159,7 @@ Use **Phase 01** through **Phase 41** for day-to-day work. The original PRD stag
   **Commit** — `feat(expenses): summarize spending by category`
 
 - [x] **Phase 27 — Vendor discovery**<br>
-  Add backend OpenStreetMap (Nominatim / Overpass API) proxy, search limits, discovery tab and save-from-place flow (no API key required).<br>
+  Add backend OpenStreetMap (Nominatim API) proxy, search limits, discovery tab and save-from-place flow (no API key required).<br>
   **Verify** — Mock empty results, duplicate saves, throttling and outages. Verify compliant `User-Agent` and server-only calls.<br>
   **Commit** — `feat(vendors): discover and save OpenStreetMap vendors`
 
@@ -198,7 +198,7 @@ Use **Phase 01** through **Phase 41** for day-to-day work. The original PRD stag
   **Commit** — `feat(photos): browse upload and download private albums`
 
 - [x] **Phase 34 — Photo removal**<br>
-  Add removal confirmation, R2 deletion, retryable errors and metadata tombstones.<br>
+  Add removal confirmation, ImageKit deletion, retryable errors and metadata tombstones.<br>
   **Verify** — Check storage failure preserves metadata, foreign deletes fail and late confirmation cannot restore a photo.<br>
   **Commit** — `feat(photos): delete stored photos and retain tombstones`
 
@@ -213,7 +213,7 @@ Use **Phase 01** through **Phase 41** for day-to-day work. The original PRD stag
   **Commit** — `feat(gallery): display permitted guest albums`
 
 - [x] **Phase 37 — Guest contributions**<br>
-  Add token-authorised upload issuance and confirmation using shared R2 verification. Apply guest limits and upload settings.<br>
+  Add token-authorised upload issuance and confirmation using shared ImageKit verification. Apply guest limits and upload settings.<br>
   **Verify** — Test disabled uploads between steps, wrong gallery, quota exhaustion and organiser visibility after confirmation.<br>
   **Commit** — `feat(gallery): accept verified guest photo uploads`
 
@@ -235,8 +235,8 @@ Use **Phase 01** through **Phase 41** for day-to-day work. The original PRD stag
   **Commit** — `test(e2e): verify complete wedding workflows`
 
 - [x] **Phase 41 — Release preparation**<br>
-  Configure isolated Vercel environments, Atlas indexes, R2 CORS and lifecycle, provider credentials and cron. Document rollback and smoke checks.<br>
-  **Verify** — Run clean CI and preview smoke tests with controlled recipients. Verify scheduled delivery and direct R2 transfers. Record deployment separately.<br>
+  Configure isolated Vercel environments, Atlas indexes, ImageKit CORS and lifecycle, provider credentials and cron. Document rollback and smoke checks.<br>
+  **Verify** — Run clean CI and preview smoke tests with controlled recipients. Verify scheduled delivery and direct ImageKit transfers. Record deployment separately.<br>
   **Commit** — `chore(release): prepare Vercel deployment and rollback runbook`
 
 ## Milestone requirements and reference details
@@ -288,14 +288,14 @@ The following checkpoints apply across the corresponding rows above. The phase c
 - **Email Provider (`src/server/email/resend.ts`):**
   - Resend adapter for immediate transactional emails (password reset, member invitations).
 - **Wedding (`src/modules/wedding`):**
-  - `POST /api/weddings` (transactional: creates `Wedding` + `ADMIN` `WeddingMembership` + unique stable slug `bride-groom-ddmmyyyy`).
+  - `POST /api/wedding` (transactional: creates `Wedding` + `ADMIN` `WeddingMembership` + unique stable slug `bride-groom-ddmmyyyy`).
   - `GET /api/wedding`, `PATCH /api/wedding`
-  - `GET /api/wedding/dashboard` (aggregates countdown, event count, task completion, guest/RSVP counts, total expenses, vendor count, upcoming events & tasks).
+  - `GET /api/dashboard` (aggregates countdown, event count, task completion, guest/RSVP counts, total expenses, vendor count, upcoming events & tasks).
 - **Members (`src/modules/members`):**
-  - `GET /api/wedding/members`, `POST /api/wedding/members/invite` (`ADMIN` only)
-  - `GET /api/wedding/members/invitations`, `DELETE /api/wedding/members/invitations/:invitationId` (`ADMIN` only)
-  - `GET /api/public/member-invitations/:token`, `POST /api/public/member-invitations/:token/accept` (transactional, rejects users already in another wedding)
-  - `PATCH /api/wedding/members/:membershipId/role`, `DELETE /api/wedding/members/:membershipId` (`ADMIN` only; prevents zero-Admin weddings).
+  - `GET /api/members`, `POST /api/members/invitations` (`ADMIN` only)
+  - `GET /api/members/invitations`, `DELETE /api/members/invitations/:invitationId` (`ADMIN` only)
+  - `GET /api/public/member-invitations/:token`, `POST /api/member-invitations/:token/accept` (transactional, rejects users already in another wedding)
+  - `PATCH /api/members/:membershipId`, `DELETE /api/members/:membershipId` (`ADMIN` only; prevents zero-Admin weddings).
 
 ### Frontend Pages
 - `/login` (Sign In), `/signup` (Sign Up), `/forgot-password`, `/reset-password`, `/member-invite/[token]`
@@ -351,10 +351,10 @@ The following checkpoints apply across the corresponding rows above. The phase c
   - `GET /api/public/invitations/:token` (returns couple info, guest name, maxGuestsAllowed, active invited events, current RSVP; `Cache-Control: no-store`, `noindex`)
   - `POST /api/public/invitations/:token/rsvp` (atomic capacity & version check, idempotent repeat submissions, MongoDB rate-limited: 300/min global, 20/15min per token)
 - **Email Campaigns & Cron (`src/modules/email-jobs`):**
-  - `POST /api/guests/:guestId/send-invitation`, `POST /api/guests/send-invitations`
-  - `POST /api/guests/:guestId/send-reminder`, `POST /api/guests/send-reminders`
+  - `POST /api/guests/:guestId/send-invitation`, `POST /api/guests/actions/send-invitations`
+  - `POST /api/guests/:guestId/send-reminder`, `POST /api/guests/actions/send-reminders`
   - `GET /api/email-batches/:batchId`, `POST /api/email-batches/:batchId/retry`
-  - `POST /api/internal/cron/process-emails` (authenticated via `CRON_SECRET`, atomic job claiming, small batch processing, stuck-job recovery, retry backoff)
+  - `GET /api/internal/cron/process-emails` (authenticated via `CRON_SECRET`, atomic job claiming, small batch processing, stuck-job recovery, retry backoff)
 
 ### Frontend Pages
 - `/app/guests` (Guest List, RSVP summary bar, Add/Edit Guest with event checkboxes, Send Invite / Remind, Share on WhatsApp button)
@@ -367,11 +367,11 @@ The following checkpoints apply across the corresponding rows above. The phase c
 
 ## Milestone 4: Financial & Vendors — Expense Tracker, My Vendors & Vendor Discovery
 
-**Goal:** Wedding Members can record expenses in INR (paise), maintain booked vendors, and discover local vendors via OpenStreetMap (Nominatim / Overpass API).
+**Goal:** Wedding Members can record expenses in INR (paise), maintain booked vendors, and discover local vendors via OpenStreetMap (Nominatim API).
 
 ### Database Collections & Indexes
 - `expenses` (`(weddingId, category, expenseDate)`, `(weddingId, eventId)`, `(weddingId, vendorId)`)
-- `vendors` (`(weddingId, isArchived, category)`, `(weddingId, googlePlaceId)`)
+- `vendors` (`(weddingId, isArchived, category)`, `(weddingId, externalPlaceId)`)
 
 ### Backend Modules & APIs
 - **Expenses (`src/modules/expenses`):**
@@ -380,9 +380,9 @@ The following checkpoints apply across the corresponding rows above. The phase c
   - `GET /api/expenses/summary` (total + category breakdown)
 - **Vendors (`src/modules/vendors`):**
   - `GET /api/vendors`, `POST /api/vendors`, `GET /api/vendors/:vendorId`, `PATCH /api/vendors/:vendorId`, `DELETE /api/vendors/:vendorId` (soft-archive)
-  - `POST /api/vendors/from-discovery` (saves a discovered OpenStreetMap vendor into `vendors`)
+  - `POST /api/vendors/from-place` (saves a discovered OpenStreetMap vendor into `vendors`)
 - **Vendor Discovery (`src/server/places/osm.ts`):**
-  - `GET /api/vendors/discover` (category + location/query; uses wedding `location` by default; server-proxied OpenStreetMap Nominatim / Overpass API with rate limiting, compliant `User-Agent`, & graceful error mapping)
+  - `GET /api/vendors/discover` (category + location/query; uses wedding `location` by default; server-proxied OpenStreetMap Nominatim API with rate limiting, compliant `User-Agent`, & graceful error mapping)
 
 ### Frontend Pages
 - `/app/expenses` (Total Wedding Expense header, category breakdown, filterable expense table, Add/Edit Expense)
@@ -404,7 +404,7 @@ The following checkpoints apply across the corresponding rows above. The phase c
 - **Livestream (`src/modules/livestream`):**
   - `GET /api/wedding/livestream`, `PATCH /api/wedding/livestream`, `DELETE /api/wedding/livestream` (YouTube URL parsing & validation)
 - **Cover Images:**
-  - Signed R2 upload & confirmation endpoints for Wedding and Event cover images.
+  - Signed ImageKit upload & confirmation endpoints for Wedding and Event cover images.
 
 ### Frontend Pages
 - `/app/website` (Theme selector, welcome message, publish toggle, live preview link)
@@ -428,10 +428,10 @@ The following checkpoints apply across the corresponding rows above. The phase c
   - Signed client upload auth, private file verification, promotion, expiring signed URLs, and deletion (`IMAGEKIT_PUBLIC_KEY`, `IMAGEKIT_PRIVATE_KEY`, `IMAGEKIT_URL_ENDPOINT`).
 - **Organiser Photos (`src/modules/photos`):**
   - `GET /api/photos` (cursor pagination, `limit` default 24 / max 48, `eventId=other` for Wedding Memories, `READY` only)
-  - `POST /api/photos/upload-url` (JPEG/PNG/WebP, 1B–10MiB, 10-min signed PUT to staging key, rate-limited 120/member/15m & 600/wedding/15m)
-  - `POST /api/photos/confirm` (verifies R2 size/MIME/16-byte format signature, ETag-conditional copy to final key, idempotent, 24h post-expiry grace window)
+  - `POST /api/photos/upload-url` (JPEG/PNG/WebP, 1B–10MiB, signed direct upload to private staging, rate-limited 120/member/15m & 600/wedding/15m)
+  - `POST /api/photos/confirm` (verifies ImageKit metadata, private move to final folder, idempotent, 24h post-expiry grace window)
   - `GET /api/photos/:photoId/download` (15-min signed GET with `attachment` Content-Disposition)
-  - `DELETE /api/photos/:photoId` (deletes R2 object first, then marks `Photo.status = "DELETED"` tombstone)
+  - `DELETE /api/photos/:photoId` (deletes ImageKit object first, then marks `Photo.status = "DELETED"` tombstone)
 - **Gallery Settings, Guest Gallery & QR:**
   - `GET /api/wedding/gallery`, `PATCH /api/wedding/gallery` (toggle `isEnabled`, `guestUploadsEnabled`, rotate gallery token)
   - `GET /api/wedding/gallery/qr` (generates QR code for stable `/gallery/:token` URL)
@@ -443,7 +443,7 @@ The following checkpoints apply across the corresponding rows above. The phase c
 - `/gallery/[token]` (Mobile-first Guest Gallery & Upload experience)
 
 ### Verification
-- R2 upload/confirm idempotency, magic-byte signature verification, tombstone resurrection prevention, cursor pagination stability, and guest upload rate-limit tests.
+- ImageKit upload/confirm idempotency, provider metadata verification, tombstone resurrection prevention, cursor pagination stability, and guest upload rate-limit tests.
 
 ---
 
@@ -459,5 +459,5 @@ The following checkpoints apply across the corresponding rows above. The phase c
    - Verify all screens at `1280px` (desktop), `768px` (tablet), and `390px` (mobile), `44px` minimum touch targets, keyboard navigation, and `prefers-reduced-motion`.
 3. **Database & Deployment**
    - Verify all MongoDB Atlas indexes and `vercel.json` Cron schedule for `/api/internal/cron/process-emails`.
-   - Separate dev/preview/prod environment variables and R2 bucket CORS/credentials.
+   - Separate dev/preview/prod environment variables and ImageKit CORS/credentials.
    - Final end-to-end smoke test across signup → wedding → events → tasks → guests → RSVP → expenses → vendors → website → gallery.

@@ -201,7 +201,7 @@ because these have natural 1:1 relationships with an existing entity and can be 
                                              Photo
                                                │
                                                ▼
-                                        Cloudflare R2
+                                        ImageKit
 
 
                                             Wedding
@@ -535,7 +535,7 @@ Wedding {
         latitude: Number?,
         longitude: Number?,
 
-        googlePlaceId: String?
+        externalPlaceId: String?
     },
 
     website: {
@@ -636,7 +636,7 @@ location: {
     latitude: 24.5854,
     longitude: 73.7125,
 
-    googlePlaceId: "..."
+    externalPlaceId: "..."
 }
 ```
 
@@ -768,7 +768,7 @@ unique(gallery.tokenHash)
 index(createdAt)
 ```
 
-No geospatial MongoDB index is required initially because vendor discovery occurs through Google Places rather than internal geographic queries.
+No geospatial MongoDB index is required initially because vendor discovery occurs through OpenStreetMap Nominatim rather than internal geographic queries.
 
 ---
 
@@ -1483,9 +1483,9 @@ Vendor {
 
     source:
         "MANUAL"
-        | "GOOGLE_PLACES",
+        | "OPENSTREETMAP",
 
-    googlePlaceId: String?,
+    externalPlaceId: String?,
 
     archivedAt: Date?,
 
@@ -1538,12 +1538,12 @@ No vendor-event join collection is needed.
 
 ---
 
-# 52. Google Places Vendors
+# 52. OpenStreetMap Nominatim Vendors
 
-When a user selects a Google Places result:
+When a user selects a OpenStreetMap Nominatim result:
 
 ```text
-Google Vendor
+OpenStreetMap vendor
      ↓
 Copy useful fields
      ↓
@@ -1553,11 +1553,11 @@ Create internal Vendor
 Store:
 
 ```text
-source = GOOGLE_PLACES
-googlePlaceId = ...
+source = OPENSTREETMAP
+externalPlaceId = ...
 ```
 
-The internal vendor record remains usable even if Google becomes unavailable later.
+The internal vendor record remains usable even if Nominatim becomes unavailable later.
 
 ---
 
@@ -1570,17 +1570,17 @@ index(weddingId, category)
 
 index(weddingId, archivedAt)
 
-index(weddingId, googlePlaceId)
+index(weddingId, externalPlaceId)
 ```
 
 Optional partial uniqueness:
 
 ```text
-One Google Place
+One OpenStreetMap place
 per Wedding
 ```
 
-can be enforced for non-null `googlePlaceId`.
+can be enforced for non-null `externalPlaceId`.
 
 ---
 
@@ -1744,7 +1744,7 @@ photos
 
 Stores metadata only.
 
-Actual image data resides in Cloudflare R2.
+Actual image data resides in ImageKit.
 
 ---
 
@@ -1801,7 +1801,7 @@ That is acceptable for V1.
 
 ---
 
-# 62. R2 Object Key
+# 62. ImageKit Object Key
 
 Store only the storage identifier:
 
@@ -1847,17 +1847,17 @@ _id DESC
 Photo deletion requires two operations:
 
 ```text
-Delete R2 Object
+Delete ImageKit Object
 +
-Delete MongoDB Metadata
+Retain DELETED tombstone
 ```
 
 Preferred workflow:
 
 ```text
-Attempt R2 deletion
+Attempt ImageKit deletion
     ↓
-Delete metadata
+Mark metadata DELETED
 ```
 
 Failure handling should prevent the UI from claiming success if the storage operation failed.
@@ -1868,7 +1868,7 @@ A cleanup process can later handle rare orphaned files.
 
 # 65. Cover Images
 
-Wedding and Event cover images can also live in R2.
+Wedding and Event cover images can also live in ImageKit.
 
 Because each entity has at most one cover image, storing:
 
@@ -2537,7 +2537,7 @@ weddingId + invitedEventIds
 ```text
 weddingId + category
 weddingId + archivedAt
-weddingId + googlePlaceId
+weddingId + externalPlaceId
 ```
 
 ## Expenses
@@ -2589,7 +2589,7 @@ Recommended:
 | Guest | Hard delete |
 | Vendor | Archive |
 | Expense | Hard delete |
-| Photo | Hard delete + R2 object |
+| Photo | Remove ImageKit file and retain DELETED metadata |
 | Email Job | Status + eventual cleanup |
 
 ---
@@ -2791,7 +2791,7 @@ event relationship
 timestamps
 ```
 
-Cloudflare R2 owns:
+ImageKit owns:
 
 ```text
 binary file
@@ -2825,7 +2825,7 @@ Do not rely on filenames supplied by guests as object identifiers.
 
 # 103. Security Against Cross-Wedding File Upload
 
-When generating an R2 upload URL:
+When generating ImageKit upload parameters:
 
 ```text
 Authenticated Member
@@ -3035,7 +3035,7 @@ User
          │
          ├── Vendors
          ├── Expenses
-         ├── Photos → Cloudflare R2
+         ├── Photos → ImageKit
          └── EmailJobs
 ```
 
@@ -3126,7 +3126,7 @@ Session, invite, reset and gallery tokens should not be persisted raw.
 
 **Photos remain outside MongoDB.**
 
-MongoDB stores only R2 object metadata.
+MongoDB stores only ImageKit object metadata.
 
 ---
 
@@ -3216,7 +3216,7 @@ implementation extends that same collection (not a separate queue service) with:
 
 - `uploadKey`: unique server-issued staging object key, retained for idempotency.
 - `status`: PENDING, READY, or DELETED; only READY rows enter gallery queries.
-- `expiresAt`: PUT URL expiry; pending confirmation accepts a further 24 hours.
+- `uploadExpiresAt`: upload authorization expiry; pending confirmation accepts a further 24 hours.
 - `objectKey`: staging key while pending, replaced atomically with an independent
   final object key when the photo becomes READY.
 
@@ -3231,10 +3231,4 @@ is deleted first, then metadata becomes a hidden DELETED tombstone rather than
 being physically removed. This prevents late upload confirmations from
 resurrecting deleted photos. There is no soft-delete/restore feature in the UI.
 
-Concurrent confirmations copy to distinct final keys and compete for one atomic
-PENDING-to-READY update. Losing copies are removed. An ambiguous database write
-retains its verified object because it may already be referenced by a committed
-READY record. Staging cleanup after successful confirmation is best effort.
-Abandoned/replayed staging objects and ambiguous-write/cleanup-failure orphans
-require a future reconciliation process; do not add a TTL that drops the only
-metadata reference before object cleanup. No automated orphan cleanup is claimed.
+The storage move and conditional database update are separate operations. Reconcile orphaned files and stale reservations before deleting metadata.

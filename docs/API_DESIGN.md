@@ -689,7 +689,7 @@ Only users without an existing Wedding Membership can use this endpoint.
     "country": "India",
     "latitude": 24.5854,
     "longitude": 73.7125,
-    "googlePlaceId": "..."
+    "externalPlaceId": "..."
   }
 }
 ```
@@ -2078,7 +2078,7 @@ Authentication required.
 
 ```json
 {
-  "googlePlaceId": "..."
+  "externalPlaceId": "..."
 }
 ```
 
@@ -2087,9 +2087,9 @@ Backend should fetch trusted Place information itself rather than blindly trusti
 ### Behaviour
 
 ```text
-Google Place ID
+OpenStreetMap place ID
 ↓
-Google Places Details
+OpenStreetMap Nominatim Details
 ↓
 Map supported fields
 ↓
@@ -2099,7 +2099,7 @@ Create Vendor
 Set:
 
 ```text
-source = GOOGLE_PLACES
+source = OPENSTREETMAP
 ```
 
 ---
@@ -2130,69 +2130,9 @@ rather than hard deleting.
 
 ---
 
-# 65. Vendor Discovery
+# 65–66. Vendor discovery
 
-## GET `/api/vendor-discovery/search`
-
-Authentication required.
-
-### Query Parameters
-
-```text
-category
-query
-latitude
-longitude
-```
-
-The backend may default coordinates from Wedding if not provided.
-
-Example:
-
-```text
-/api/vendor-discovery/search?category=PHOTOGRAPHER
-```
-
-Backend:
-
-```text
-Current Wedding Location
-↓
-Google Places
-↓
-Results
-```
-
-Or custom:
-
-```text
-latitude=28.6139
-longitude=77.2090
-```
-
----
-
-# 66. Vendor Discovery Response
-
-```json
-{
-  "data": [
-    {
-      "googlePlaceId": "...",
-      "name": "ABC Photography",
-      "rating": 4.7,
-      "ratingCount": 120,
-      "address": "...",
-      "latitude": 30.31,
-      "longitude": 78.03
-    }
-  ]
-}
-```
-
-Return only fields actually needed by our UI.
-
----
+GET /api/vendors/discover accepts category, query and location. The server queries OpenStreetMap Nominatim and returns data.results and data.locationUsed. Save a result with POST /api/vendors/from-place using category and externalPlaceId such as osm:node:123.
 
 # 67. Wedding Website Settings
 
@@ -2323,360 +2263,25 @@ No separate DELETE endpoint is necessary.
 
 ---
 
-# 73. Gallery Settings
+# 73–84. Gallery, photos and covers
 
-## GET `/api/gallery/settings`
+Members use GET and PATCH /api/wedding/gallery. PATCH accepts isEnabled, guestUploadsEnabled and rotateToken. GET /api/wedding/gallery/qr returns SVG or PNG bytes. Set format=png for PNG and inline=1 for inline display.
 
-Authentication required.
+GET /api/photos lists ready photos. GET /api/photos/:photoId/download returns a short-lived signed link. DELETE /api/photos/:photoId removes the file and retains a tombstone.
 
-### Response
+Guests use GET /api/public/gallery/:token for metadata and GET /api/public/gallery/:token/photos for ready photos. Gallery access requires a valid token and enabled gallery. Uploading additionally requires enabled guest uploads.
 
-```json
-{
-  "data": {
-    "isEnabled": true,
-    "guestUploadsEnabled": true,
-    "galleryUrl": "https://mydreamwedding.com/gallery/...",
-    "qrUrl": "https://mydreamwedding.com/gallery/..."
-  }
-}
-```
+For a member upload use /api/photos as the base. Guests use /api/public/gallery/:token.
 
-The frontend can generate/display QR using `galleryUrl`.
+1. POST to the base plus /upload-url with originalFilename, contentType, sizeBytes and optional eventId. JPEG, PNG and WebP are supported up to 10 MiB. Guest uploads also accept uploadedByName.
+2. Use the returned uploadUrl, publicKey, token, expire, signature, folder, fileName and private file flag for direct ImageKit upload. Retain photoId.
+3. POST to the base plus /confirm with photoId and the returned ImageKit fileId. The server checks staging metadata and moves the private file before publishing it.
 
----
+Use POST /api/uploads/covers/auth and POST /api/uploads/covers/confirm for covers. See src/modules/covers/schemas.ts for request fields.
 
-# 74. Update Gallery Settings
+## Email campaign history
 
-## PATCH `/api/gallery/settings`
-
-### Request
-
-```json
-{
-  "isEnabled": true,
-  "guestUploadsEnabled": true
-}
-```
-
----
-
-# 75. Photo List for Wedding Members
-
-## GET `/api/photos`
-
-Authentication required.
-
-Use cursor pagination.
-
-### Query Parameters
-
-```text
-eventId
-cursor
-limit
-```
-
-Example:
-
-```text
-/api/photos?eventId=abc&limit=50
-```
-
-### Response
-
-```json
-{
-  "data": [
-    {
-      "id": "...",
-      "eventId": "...",
-      "url": "...",
-      "originalFilename": "...",
-      "uploaderType": "GUEST",
-      "createdAt": "..."
-    }
-  ],
-  "pagination": {
-    "nextCursor": "..."
-  }
-}
-```
-
-URLs may be:
-
-- signed read URLs
-- controlled CDN URLs
-
-depending on final R2 delivery configuration.
-
----
-
-# 76. Authenticated Photo Upload Request
-
-## POST `/api/photos/upload-url`
-
-Authentication required.
-
-### Request
-
-```json
-{
-  "filename": "IMG_1001.jpg",
-  "mimeType": "image/jpeg",
-  "sizeBytes": 5283912,
-  "eventId": "..."
-}
-```
-
-### Backend Validates
-
-```text
-Allowed MIME
-Maximum size
-Event belongs to Wedding
-```
-
-Then generates:
-
-```text
-R2 objectKey
-Signed upload URL
-```
-
-### Response
-
-```json
-{
-  "data": {
-    "uploadUrl": "...",
-    "objectKey": "weddings/.../gallery/...",
-    "expiresAt": "..."
-  }
-}
-```
-
----
-
-# 77. Confirm Authenticated Photo Upload
-
-## POST `/api/photos`
-
-Authentication required.
-
-Called after successful direct R2 upload.
-
-### Request
-
-```json
-{
-  "objectKey": "weddings/.../gallery/...",
-  "filename": "IMG_1001.jpg",
-  "mimeType": "image/jpeg",
-  "sizeBytes": 5283912,
-  "eventId": "..."
-}
-```
-
-Backend verifies object key belongs to the current Wedding upload namespace.
-
-Then creates Photo metadata.
-
----
-
-# 78. Delete Photo
-
-## DELETE `/api/photos/:photoId`
-
-Authentication required.
-
-### Behaviour
-
-```text
-Verify Wedding ownership
-↓
-Delete R2 object
-↓
-Delete Photo metadata
-```
-
----
-
-# 79. Public Gallery
-
-## GET `/api/public/galleries/:token/photos`
-
-No login.
-
-Token-protected.
-
-Rate limiting may be applied.
-
-Uses cursor pagination.
-
-### Query Parameters
-
-```text
-eventId
-cursor
-limit
-```
-
-Returns gallery-safe Photo objects.
-
----
-
-# 80. Public Gallery Information
-
-## GET `/api/public/galleries/:token`
-
-Returns:
-
-```json
-{
-  "data": {
-    "wedding": {
-      "brideName": "Meera",
-      "groomName": "Aarav",
-      "weddingDate": "2027-02-14"
-    },
-    "guestUploadsEnabled": true,
-    "events": [
-      {
-        "id": "...",
-        "name": "Mehendi"
-      }
-    ]
-  }
-}
-```
-
----
-
-# 81. Guest Photo Upload URL
-
-## POST `/api/public/galleries/:token/upload-url`
-
-No login.
-
-Rate limited.
-
-### Request
-
-```json
-{
-  "filename": "photo.jpg",
-  "mimeType": "image/jpeg",
-  "sizeBytes": 4200000,
-  "eventId": "..."
-}
-```
-
-Backend:
-
-```text
-Validate gallery token
-↓
-Ensure gallery enabled
-↓
-Ensure guest uploads enabled
-↓
-Validate event belongs to Wedding
-↓
-Validate file metadata
-↓
-Generate short-lived signed R2 URL
-```
-
----
-
-# 82. Confirm Guest Upload
-
-## POST `/api/public/galleries/:token/photos`
-
-No login.
-
-### Request
-
-```json
-{
-  "objectKey": "...",
-  "filename": "photo.jpg",
-  "mimeType": "image/jpeg",
-  "sizeBytes": 4200000,
-  "eventId": "..."
-}
-```
-
-Creates:
-
-```text
-uploaderType = GUEST
-```
-
-No moderation stage.
-
----
-
-# 83. Cover Image Uploads
-
-Wedding and Event cover images should use the same direct-upload architecture.
-
-Potential endpoints:
-
-```text
-POST /api/wedding/cover/upload-url
-
-POST /api/events/:eventId/cover/upload-url
-```
-
-After upload, a PATCH operation can save the resulting `objectKey`.
-
-Example:
-
-```json
-{
-  "coverImageObjectKey": "..."
-}
-```
-
-We do not need an independent Media Service API for V1.
-
----
-
-# 84. QR Code
-
-No database QR entity is required.
-
-## GET `/api/gallery/qr`
-
-Authentication required.
-
-Two acceptable approaches:
-
-### Option A
-
-Return gallery URL and let frontend generate the QR.
-
-Preferred.
-
-```json
-{
-  "data": {
-    "galleryUrl": "https://mydreamwedding.com/gallery/..."
-  }
-}
-```
-
-### Option B
-
-Return generated SVG/PNG.
-
-For V1 I prefer **Option A**.
-
-It keeps backend simpler.
-
----
+GET /api/email-batches accepts page and limit. It returns the current wedding's newest campaigns first with batchId, createdAt, type, total and failed counts. The default page size is 10. Responses are private and uncached.
 
 # 85. Bulk Email Batch Status
 
@@ -3078,9 +2683,9 @@ GET /api/public/invitations/:token
 
 POST /api/public/invitations/:token/rsvp
 
-POST /api/public/galleries/:token/upload-url
+POST /api/public/gallery/:token/upload-url
 
-POST /api/public/galleries/:token/photos
+POST /api/public/gallery/:token/confirm
 ```
 
 Photo upload flows should additionally enforce upload-count and size limits.
@@ -3132,7 +2737,7 @@ Calling RSVP twice with the same state should simply result in the same final st
 
 ### Photo Metadata
 
-The same R2 object should not create duplicate Photo records.
+The same ImageKit object should not create duplicate Photo records.
 
 `objectKey UNIQUE` provides protection.
 
@@ -3146,10 +2751,10 @@ A user already having a Wedding receives a conflict rather than creating another
 
 Do not leak provider-specific errors directly.
 
-Example Google response:
+Example upstream response:
 
 ```text
-REQUEST_DENIED
+HTTP 503
 ```
 
 should be transformed into:
@@ -3191,294 +2796,97 @@ reset token
 member invitation token
 guest invitation token
 gallery token
-R2 signed URL
+ImageKit signed URL
 ```
 
 ---
 
-# 105. Suggested Route Tree
+# 105. Route layout
 
-Conceptually:
-
-```text
-/api
-
-├── auth
-│   ├── signup
-│   ├── login
-│   ├── logout
-│   ├── me
-│   ├── forgot-password
-│   └── reset-password
-│
-├── dashboard
-│
-├── wedding
-│   ├── route
-│   ├── website
-│   ├── livestream
-│   └── cover
-│
-├── members
-│   ├── route
-│   ├── [membershipId]
-│   └── invitations
-│
-├── member-invitations
-│   └── [token]
-│       └── accept
-│
-├── events
-│   ├── route
-│   └── [eventId]
-│
-├── tasks
-│   ├── route
-│   └── [taskId]
-│
-├── guests
-│   ├── route
-│   ├── rsvp-summary
-│   ├── actions
-│   │   ├── send-invitations
-│   │   └── send-reminders
-│   └── [guestId]
-│       ├── route
-│       ├── invitation-link
-│       ├── send-invitation
-│       └── send-reminder
-│
-├── expenses
-│   ├── route
-│   ├── summary
-│   └── [expenseId]
-│
-├── vendors
-│   ├── route
-│   ├── from-place
-│   └── [vendorId]
-│
-├── vendor-discovery
-│   └── search
-│
-├── gallery
-│   ├── settings
-│   └── qr
-│
-├── photos
-│   ├── route
-│   ├── upload-url
-│   └── [photoId]
-│
-├── email-batches
-│   └── [batchId]
-│
-├── public
-│   ├── member-invitations
-│   │   └── [token]
-│   ├── invitations
-│   │   └── [token]
-│   │       └── rsvp
-│   ├── weddings
-│   │   └── [slug]
-│   └── galleries
-│       └── [token]
-│           ├── photos
-│           └── upload-url
-│
-└── internal
-    └── jobs
-        └── email
-```
-
-Exact Next.js folder layout will be defined during application/module design.
-
----
+Handlers live under src/app/api. Dynamic segments use bracketed directory names and appear below with a leading colon.
 
 # 106. Endpoint Inventory
 
-## Authentication
-
-```text
-POST   /api/auth/signup
-POST   /api/auth/login
-POST   /api/auth/logout
-GET    /api/auth/me
-POST   /api/auth/forgot-password
-POST   /api/auth/reset-password
-```
-
-## Wedding
-
-```text
-POST   /api/wedding
-GET    /api/wedding
-PATCH  /api/wedding
-
-GET    /api/dashboard
-```
-
-## Members
-
-```text
-GET    /api/members
-
-PATCH  /api/members/:membershipId
-DELETE /api/members/:membershipId
-
-POST   /api/members/invitations
-GET    /api/members/invitations
-DELETE /api/members/invitations/:invitationId
-
-GET    /api/public/member-invitations/:token
-POST   /api/member-invitations/:token/accept
-```
-
-## Events
-
-```text
-GET    /api/events
-POST   /api/events
-
-GET    /api/events/:eventId
-PATCH  /api/events/:eventId
+~~~text
+POST /api/auth/forgot-password
+POST /api/auth/login
+POST /api/auth/logout
+GET /api/auth/me
+POST /api/auth/reset-password
+POST /api/auth/signup
+GET /api/dashboard
+GET /api/email-batches
+GET /api/email-batches/:batchId
+POST /api/email-batches/:batchId/retry-failed
+GET /api/events
+POST /api/events
+GET /api/events/:eventId
+PATCH /api/events/:eventId
 DELETE /api/events/:eventId
-```
-
-## Tasks
-
-```text
-GET    /api/tasks
-POST   /api/tasks
-
-GET    /api/tasks/:taskId
-PATCH  /api/tasks/:taskId
-DELETE /api/tasks/:taskId
-```
-
-## Guests
-
-```text
-GET    /api/guests
-POST   /api/guests
-
-GET    /api/guests/:guestId
-PATCH  /api/guests/:guestId
-DELETE /api/guests/:guestId
-
-GET    /api/guests/rsvp-summary
-
-GET    /api/guests/:guestId/invitation-link
-
-POST   /api/guests/:guestId/send-invitation
-POST   /api/guests/:guestId/send-reminder
-
-POST   /api/guests/actions/send-invitations
-POST   /api/guests/actions/send-reminders
-```
-
-## Public Guest Invitation
-
-```text
-GET    /api/public/invitations/:token
-POST   /api/public/invitations/:token/rsvp
-```
-
-## Expenses
-
-```text
-GET    /api/expenses
-POST   /api/expenses
-
-GET    /api/expenses/summary
-
-GET    /api/expenses/:expenseId
-PATCH  /api/expenses/:expenseId
+GET /api/expenses
+POST /api/expenses
+GET /api/expenses/:expenseId
+PATCH /api/expenses/:expenseId
 DELETE /api/expenses/:expenseId
-```
-
-## Vendors
-
-```text
-GET    /api/vendors
-POST   /api/vendors
-
-POST   /api/vendors/from-place
-
-GET    /api/vendors/:vendorId
-PATCH  /api/vendors/:vendorId
-DELETE /api/vendors/:vendorId
-```
-
-## Vendor Discovery
-
-```text
-GET    /api/vendor-discovery/search
-```
-
-## Wedding Website
-
-```text
-GET    /api/wedding/website
-PATCH  /api/wedding/website
-
-GET    /api/public/weddings/:slug
-```
-
-## Livestream
-
-```text
-GET    /api/wedding/livestream
-PATCH  /api/wedding/livestream
-```
-
-## Gallery
-
-```text
-GET    /api/gallery/settings
-PATCH  /api/gallery/settings
-
-GET    /api/gallery/qr
-```
-
-## Photos
-
-```text
-GET    /api/photos
-POST   /api/photos
-
-POST   /api/photos/upload-url
-
+GET /api/expenses/summary
+GET /api/guests
+POST /api/guests
+GET /api/guests/:guestId
+PATCH /api/guests/:guestId
+DELETE /api/guests/:guestId
+GET /api/guests/:guestId/invitation-link
+POST /api/guests/:guestId/send-invitation
+POST /api/guests/:guestId/send-reminder
+POST /api/guests/actions/send-invitations
+POST /api/guests/actions/send-reminders
+GET /api/guests/rsvp-summary
+GET /api/internal/cron/process-emails
+POST /api/member-invitations/:token/accept
+GET /api/members
+PATCH /api/members/:membershipId
+DELETE /api/members/:membershipId
+GET /api/members/invitations
+POST /api/members/invitations
+DELETE /api/members/invitations/:invitationId
+GET /api/photos
 DELETE /api/photos/:photoId
-```
-
-## Public Gallery
-
-```text
-GET    /api/public/galleries/:token
-
-GET    /api/public/galleries/:token/photos
-
-POST   /api/public/galleries/:token/upload-url
-
-POST   /api/public/galleries/:token/photos
-```
-
-## Email Jobs
-
-```text
-GET    /api/email-batches/:batchId
-
-POST   /api/email-batches/:batchId/retry-failed
-```
-
-## Internal
-
-```text
-POST   /api/internal/jobs/email
-```
-
----
+GET /api/photos/:photoId/download
+POST /api/photos/confirm
+POST /api/photos/upload-url
+GET /api/public/gallery/:token
+POST /api/public/gallery/:token/confirm
+GET /api/public/gallery/:token/photos
+POST /api/public/gallery/:token/upload-url
+GET /api/public/invitations/:token
+POST /api/public/invitations/:token/rsvp
+GET /api/public/member-invitations/:token
+GET /api/public/weddings/:slug
+GET /api/tasks
+POST /api/tasks
+GET /api/tasks/:taskId
+PATCH /api/tasks/:taskId
+DELETE /api/tasks/:taskId
+POST /api/uploads/covers/auth
+POST /api/uploads/covers/confirm
+GET /api/vendors
+POST /api/vendors
+GET /api/vendors/:vendorId
+PATCH /api/vendors/:vendorId
+DELETE /api/vendors/:vendorId
+GET /api/vendors/discover
+POST /api/vendors/from-place
+GET /api/wedding
+POST /api/wedding
+PATCH /api/wedding
+GET /api/wedding/gallery
+PATCH /api/wedding/gallery
+GET /api/wedding/gallery/qr
+GET /api/wedding/livestream
+PATCH /api/wedding/livestream
+DELETE /api/wedding/livestream
+GET /api/wedding/website
+PATCH /api/wedding/website
+~~~
 
 # 107. Authentication Matrix
 
@@ -3671,7 +3079,7 @@ Processing happens asynchronously.
 
 **Photo binaries never flow through normal API endpoints.**
 
-API issues short-lived R2 upload URLs; browser uploads directly.
+API issues short-lived ImageKit upload URLs; browser uploads directly.
 
 ---
 
@@ -3679,7 +3087,7 @@ API issues short-lived R2 upload URLs; browser uploads directly.
 
 **External APIs are hidden behind our backend.**
 
-Frontend does not call Google Places directly.
+Frontend does not call OpenStreetMap Nominatim directly.
 
 ---
 
@@ -3722,11 +3130,11 @@ POST /api/vendors
         ↓
 PATCH /api/wedding/website
         ↓
-POST /api/public/galleries/:token/upload-url
+POST /api/public/gallery/:token/upload-url
         ↓
-Direct Cloudflare R2 Upload
+Direct ImageKit Upload
         ↓
-POST /api/public/galleries/:token/photos
+POST /api/public/gallery/:token/confirm
 ```
 
 ---
@@ -3764,47 +3172,10 @@ That document should define:
 - Error classes
 - Email abstraction
 - Storage abstraction
-- Google Places abstraction
+- OpenStreetMap Nominatim abstraction
 - Server/client boundaries
 - Naming conventions
 - Dependency rules between modules
 
 After that, we can move into **frontend architecture/UI flows**, and then implementation can begin without Codex having to invent foundational architecture while writing code.
-## Organiser gallery implementation clarification — 2026-09-18
-
-The first gallery increment implements authenticated Admin/Manager uploads,
-browsing, single-photo downloads, and deletion. Public/gallery-token routes,
-settings and QR remain deferred.
-
-- Upload requests accept JPEG, PNG and WebP, 1 byte through 10 MiB each. The UI
-  selects at most 20 files per batch and uploads sequentially. No videos, SVG,
-  HEIC conversion, image editing, or bulk downloads/deletes in this increment.
-- The upload API reserves a server-issued staging key and binds its metadata to
-  the authenticated wedding and membership. Its PUT URL lasts 10 minutes and
-  signs Content-Type and Content-Length. Client bodies never supply weddingId.
-- Confirmation uses the documented body, matches the reserved metadata and
-  membership, checks actual R2 length/MIME and the image format signature, then
-  performs an ETag-conditional server-side copy to a new final key. Reads are
-  signed for 15 minutes. Replaying a PUT cannot overwrite a published photo.
-  Image signature checking is not full image decoding or malware scanning.
-- Confirmation is idempotent, including retries after an ambiguous response.
-  A pending upload can be confirmed until 24 hours after its PUT URL expires,
-  allowing reauthentication. Deleted uploads cannot be confirmed again.
-- Event assignment must reference an active event from the same wedding at
-  issuance. Existing photos remain visible if that event is later archived.
-- GET `/api/photos`: `limit` defaults to 24, maximum 48; `eventId=other` selects
-  unassigned Wedding Memories. Cursor encodes createdAt/_id and the active
-  event filter. Response retains `{ data, pagination: { nextCursor } }`, adding
-  `total` for the filtered count; each photo also includes mimeType and sizeBytes.
-  All queries include weddingId and READY state; pending/deleted rows are hidden.
-- GET `/api/photos/:photoId/download` returns `{ data: { url } }`: a newly signed
-  R2 GET with attachment Content-Disposition. The browser downloads directly
-  from R2; the app does not proxy the photo binary.
-- DELETE returns `{ data: { success: true } }` after R2 deletion and metadata
-  tombstoning. Storage failures retain metadata and return a retryable error.
-- Issuance is limited to 120 requests/member/15 minutes, then 600/wedding/15
-  minutes. Unauthenticated, malformed, and invalid-event requests do not consume
-  this quota. There is no application-wide photo quota shared by other weddings.
-- Private metadata and URL responses use Cache-Control: no-store. Provider
-  failures are mapped to a generic storage-unavailable error without logging
-  keys, credentials, signed URLs or raw provider responses.
+See sections 73–84 and the tested endpoint inventory for current upload routes.

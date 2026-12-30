@@ -154,11 +154,11 @@ Managed services will be used for:
 | Validation | Zod |
 | Authentication | Custom authentication |
 | Sessions | Server-side sessions + secure cookies |
-| File Storage | Cloudflare R2 |
+| File Storage | ImageKit |
 | Email | Resend |
 | Background Email | MongoDB jobs + small batches |
 | Scheduling | Vercel Cron |
-| Vendor Discovery | Google Places API |
+| Vendor Discovery | OpenStreetMap Nominatim API |
 | Livestream | YouTube Embed |
 | Hosting | Vercel |
 | Logging | Application / Vercel logs |
@@ -203,7 +203,7 @@ Managed services will be used for:
                 │                  │                     │
                 ▼                  ▼                     ▼
        ┌────────────────┐ ┌────────────────┐   ┌────────────────┐
-       │ MongoDB Atlas  │ │ Cloudflare R2  │   │     Resend     │
+       │ MongoDB Atlas  │ │ ImageKit  │   │     Resend     │
        │                │ │                │   │                │
        │ App Data       │ │ Photos/Media   │   │ Email Delivery │
        └────────────────┘ └────────────────┘   └────────────────┘
@@ -211,7 +211,7 @@ Managed services will be used for:
                                    │
                                    ▼
                          ┌──────────────────┐
-                         │ Google Places API│
+                         │ OpenStreetMap Nominatim API│
                          │                  │
                          │ Vendor Discovery │
                          └──────────────────┘
@@ -1084,7 +1084,7 @@ Application-owned vendor records saved by Wedding Members.
 
 ## Vendor Discovery
 
-External business search powered by Google Places.
+External business search powered by OpenStreetMap Nominatim.
 
 ---
 
@@ -1099,7 +1099,7 @@ Choose Location
       ↓
 Next.js Backend
       ↓
-Google Places API
+OpenStreetMap Nominatim API
       ↓
 Return Results
 ```
@@ -1123,7 +1123,7 @@ state
 country
 latitude
 longitude
-googlePlaceId
+externalPlaceId
 ```
 
 Coordinates allow efficient nearby-vendor searches.
@@ -1133,7 +1133,7 @@ Coordinates allow efficient nearby-vendor searches.
 # 36. Add Discovered Vendor Flow
 
 ```text
-Google Places Result
+OpenStreetMap Nominatim Result
         ↓
 User clicks
 "Add to My Vendors"
@@ -1145,7 +1145,7 @@ Create Internal Vendor Record
 Vendor now belongs to Wedding
 ```
 
-After this point, the application's Vendor record should not rely exclusively on Google remaining available.
+After this point, the application's Vendor record should not rely exclusively on Nominatim remaining available.
 
 ---
 
@@ -1160,7 +1160,7 @@ MongoDB
    ↓
 Photo Metadata
 
-Cloudflare R2
+ImageKit
    ↓
 Actual Image Binary
 ```
@@ -1178,11 +1178,11 @@ uploaderType
 createdAt
 ```
 
-Cloudflare R2 stores the physical files.
+ImageKit stores the physical files.
 
 ---
 
-# 38. Why Direct-to-R2 Uploads
+# 38. Why Direct-to-ImageKit Uploads
 
 Large files should not travel through the Vercel backend if avoidable.
 
@@ -1193,7 +1193,7 @@ Phone
  ↓
 Vercel
  ↓
-Cloudflare R2
+ImageKit
 ```
 
 Preferred:
@@ -1211,7 +1211,7 @@ Phone
       ↓
 Direct Upload
       ↓
-Cloudflare R2
+ImageKit
 ```
 
 ---
@@ -1229,17 +1229,17 @@ Validate Wedding / Gallery Access
        ↓
 Validate File Metadata
        ↓
-Generate Signed R2 Upload URL
+Reserve photo and sign ImageKit upload parameters
        ↓
 Return URL
        ↓
-Browser Uploads Directly to R2
+Browser Uploads Directly to ImageKit
        ↓
 Upload Success
        ↓
 Notify Backend
        ↓
-Create Photo Metadata in MongoDB
+Verify metadata, move file and mark photo READY
 ```
 
 For authenticated Wedding Members, session authorization is used.
@@ -1679,7 +1679,7 @@ Examples:
 
 /api/vendors/*
 
-/api/gallery/*
+/api/wedding/gallery/*
 
 /api/livestream/*
 ```
@@ -1908,9 +1908,9 @@ POST /api/auth/signup
 
 POST /api/auth/forgot-password
 
-POST /api/public/invite/:token/rsvp
+POST /api/public/invitations/:token/rsvp
 
-POST /api/public/gallery/:token/upload-request
+POST /api/public/gallery/:token/upload-url
 ```
 
 The first version can use a lightweight mechanism appropriate to Vercel without introducing a large infrastructure dependency.
@@ -1928,11 +1928,11 @@ Examples:
 ```text
 MongoDB URI
 
-R2 credentials
+ImageKit credentials
 
 Resend API key
 
-Google Places key
+ImageKit private key
 
 Session secret
 
@@ -1943,9 +1943,9 @@ These values must never be exposed in browser bundles.
 
 ---
 
-# 69. Google Places Security
+# 69. OpenStreetMap Nominatim Security
 
-Google Places requests should primarily originate from the backend.
+OpenStreetMap Nominatim requests should primarily originate from the backend.
 
 Flow:
 
@@ -1954,7 +1954,7 @@ Browser
   ↓
 MyDreamWedding API
   ↓
-Google Places API
+OpenStreetMap Nominatim API
 ```
 
 This allows:
@@ -1968,7 +1968,7 @@ This allows:
 
 # 70. File Security
 
-Cloudflare R2 bucket access should not simply make every uploaded image publicly writable.
+ImageKit access should not simply make every uploaded image publicly writable.
 
 Uploads should use narrowly scoped, expiring signed URLs.
 
@@ -2103,14 +2103,14 @@ Production deployment:
          ┌──────────────────┼────────────────────┐
          │                  │                    │
          ▼                  ▼                    ▼
- MongoDB Atlas       Cloudflare R2            Resend
+ MongoDB Atlas       ImageKit            Resend
                                                  │
                                                  ▼
                                                Email
 
                             │
                             ▼
-                    Google Places API
+                    OpenStreetMap Nominatim API
 ```
 
 ---
@@ -2162,9 +2162,9 @@ Initial launch.
 ```text
 Next.js
 MongoDB Atlas
-R2
+ImageKit
 Resend
-Google Places
+OpenStreetMap Nominatim
 ```
 
 No additional infrastructure.
@@ -2180,7 +2180,7 @@ Optimize:
 - Mongo indexes
 - Query design
 - Pagination
-- R2 delivery
+- ImageKit delivery
 - Email batching
 - API rate limits
 
@@ -2210,8 +2210,8 @@ Examples:
 
 - MongoDB temporarily unavailable
 - Resend API error
-- Google Places unavailable
-- R2 upload failure
+- OpenStreetMap Nominatim unavailable
+- ImageKit upload failure
 - YouTube link invalid
 
 Failures should degrade gracefully where possible.
@@ -2246,7 +2246,7 @@ Eventually FAILED
 
 ---
 
-# 83. R2 Upload Failure
+# 83. ImageKit Upload Failure
 
 If direct upload fails:
 
@@ -2260,7 +2260,7 @@ A future cleanup mechanism can remove old orphaned uploads if required.
 
 ---
 
-# 84. Google Places Failure
+# 84. OpenStreetMap Nominatim Failure
 
 Vendor Discovery should fail independently.
 
@@ -2318,7 +2318,7 @@ Tasks may be hard deleted.
 
 Wedding Members may require stronger historical handling.
 
-Photos may require R2 deletion plus metadata deletion.
+Photos may require ImageKit deletion plus metadata deletion.
 
 Weddings themselves may eventually require soft deletion to protect against accidental complete data loss.
 
@@ -2334,7 +2334,7 @@ The system relies on:
 
 Primary application data.
 
-### Cloudflare R2
+### ImageKit
 
 Wedding media.
 
@@ -2342,7 +2342,7 @@ Wedding media.
 
 Email.
 
-### Google Places
+### OpenStreetMap Nominatim
 
 Vendor discovery.
 
@@ -2369,11 +2369,11 @@ Resend
 
 StorageService
    ↓
-Cloudflare R2
+ImageKit
 
 VendorDiscoveryService
    ↓
-Google Places
+OpenStreetMap Nominatim
 ```
 
 This avoids leaking third-party SDKs throughout business logic.
@@ -2489,9 +2489,9 @@ Expired reset token cannot reset password.
 
 ---
 
-## ADR-07: Cloudflare R2
+## ADR-07: ImageKit
 
-**Decision:** Store actual media files in R2.
+**Decision:** Store actual media files in ImageKit.
 
 **Reason:** Avoid storing large binary media inside MongoDB and support direct uploads.
 
@@ -2521,11 +2521,11 @@ Expired reset token cannot reset password.
 
 ---
 
-## ADR-11: Google Places Vendor Discovery
+## ADR-11: OpenStreetMap Nominatim Vendor Discovery
 
 **Decision:** Do not build a proprietary vendor marketplace.
 
-**Reason:** Google Places provides sufficient vendor discovery for V1.
+**Reason:** OpenStreetMap Nominatim provides sufficient vendor discovery for V1.
 
 ---
 
@@ -2574,11 +2574,11 @@ Authenticated bride, groom and family members will interact through server-side 
 
 Guests will interact without accounts through unpredictable invitation and gallery tokens.
 
-MongoDB Atlas will persist application data using Mongoose, while Cloudflare R2 will store wedding photos through direct signed uploads.
+MongoDB Atlas will persist application data using Mongoose, while ImageKit will store wedding photos through direct signed uploads.
 
 Resend will deliver transactional email. Larger invitation/reminder campaigns will use a lightweight MongoDB-backed email-job mechanism processed in small batches through Vercel Cron.
 
-Google Places will provide local vendor discovery, while selected vendors are stored as normal internal Vendor records.
+OpenStreetMap Nominatim will provide local vendor discovery, while selected vendors are stored as normal internal Vendor records.
 
 Wedding websites will be rendered by Next.js using stable slugs and predefined themes.
 
@@ -2641,45 +2641,12 @@ With this system architecture frozen, the recommended design sequence is:
    - Environments
    - Environment variables
    - MongoDB Atlas
-   - Cloudflare R2
+   - ImageKit
    - Resend
    - Vercel Cron
    - Production release workflow
-## Organiser gallery storage implementation — 2026-09-18
+## Gallery storage implementation
 
-`src/modules/photos` owns schemas, the Photo model, wedding-scoped persistence,
-and gallery use cases. `src/server/storage/r2.ts` owns R2 signing and object
-operations. The AWS S3 client and S3 request presigner are added for the immediate
-need to use R2's S3-compatible API; no external queue or service is introduced.
+src/server/storage/imagekit.ts signs upload parameters and expiring reads. Photo reservations record staging and final paths. Confirmation checks the private flag, path, size, image type, MIME when available and filename extension. ImageKit moves the file before a conditional MongoDB update publishes READY. Storage moves and database writes are separate operations. Monitor stale reservations and reconcile orphaned files before cleanup.
 
-The private adapter uses server-only R2_ACCOUNT_ID, R2_ACCESS_KEY_ID,
-R2_SECRET_ACCESS_KEY and R2_BUCKET_NAME. R2_PUBLIC_BASE_URL is unused. Existing
-CORS needs only Content-Type for browser PUTs (Content-Length is set by the
-browser), plus GET/PUT/HEAD methods and the allowed app origins. Never expose
-credentials or publicise the bucket. Development and production use separate
-bucket-scoped credentials; Preview deployments still require their own setup.
-
-The browser uploads directly to a staging key. The server verifies length, MIME,
-and a 16-byte format signature, pinning inspection and copying to the same ETag.
-R2 copies into an independent final key, then MongoDB atomically publishes the
-row. Neither the upload body nor downloaded originals pass through an app API.
-See the API and database lifecycle clarifications for retry and deletion rules.
-
-The initial browser uses lazy-loaded originals with cursor pagination, and
-un-cropped originals in the viewer. Thumbnail derivatives/image optimisation
-remain deferred: browsing can download up to 10 MiB per image. Signed private
-photos deliberately bypass Next's public image optimiser/cache. The general
-recommendation above to optimise gallery images remains follow-up work, not a
-claim about this first implementation. Cleanup/reconciliation of abandoned
-objects also remains follow-up work.
-
-Selected files and partial results remain in memory across session expiry in the
-same tab; confirmation can retry after signing in again. An identity/wedding
-change discards that draft. Refreshing/closing the tab cannot restore File objects;
-the existing unsaved-changes guard warns before navigation. No persistent file
-cache is stored in localStorage.
-
-Verification: `npm test` uses mocked persistence/storage and component tests.
-`RUN_R2_SMOKE=1 npm test -- src/server/storage/r2.integration.test.ts` explicitly
-loads `.env.local`, refuses any bucket other than mydreamwedding-dev, and
-uploads/reads/deletes only a unique test-fixtures prefix. It never uses MongoDB.
+The email worker runs through authenticated GET /api/internal/cron/process-emails. GitHub Actions schedules five-minute calls and Vercel Cron provides a daily fallback. See RELEASE_RUNBOOK.md for activation and index verification.

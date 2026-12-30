@@ -11,7 +11,7 @@ describe("Marketing landing page", () => {
     const main = screen.getByRole("main");
     const heading = screen.getByRole("heading", {
       level: 1,
-      name: /Plan your entire wedding\. Together\./i,
+      name: /Two families\. One celebration\./i,
     });
     expect(main.contains(heading)).toBe(true);
     expect(screen.getByRole("region", { name: "Workspace preview" })).toBeTruthy();
@@ -19,6 +19,8 @@ describe("Marketing landing page", () => {
       expect(document.querySelector(link.getAttribute("href")!)).toBeTruthy();
     }
     expect(screen.getByText("₹12,45,000")).toBeTruthy();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Confirm the photographer" }));
+    expect(screen.getByText("2 of 3 sample tasks complete")).toBeTruthy();
     expect(screen.getByText("Aarav & Meera")).toBeTruthy();
     expect(screen.getByText("42 days to go")).toBeTruthy();
     expect(

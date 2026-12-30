@@ -1,12 +1,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { LandingHeader } from "@/components/marketing/landing-header";
-import { Badge } from "@/components/ui";
+import { SampleChecklist } from "@/components/marketing/sample-checklist";
+import { Pavilion } from "@/components/ui/pavilion";
 import { formatINR } from "@/lib/format";
 
 const metrics = [
   ["Events", "6"],
-  ["Tasks completed", "32 / 48"],
+  ["People attending", "142"],
   ["Guests invited", "186"],
   ["Expenses", formatINR(124500000)],
 ];
@@ -15,12 +16,6 @@ const events = [
   ["12", "Mehendi", "11:00 am"],
   ["13", "Sangeet", "7:00 pm"],
   ["14", "Wedding ceremony", "10:00 am"],
-];
-
-const steps = [
-  ["Create your wedding", "Add your dates and celebrations."],
-  ["Bring family in", "Share tasks and track expenses."],
-  ["Invite your guests", "Send personal links and collect RSVPs."],
 ];
 
 function StartPlanning() {
@@ -37,33 +32,19 @@ function StartPlanning() {
 function WorkspacePreview() {
   return (
     <section id="preview" aria-label="Workspace preview" className="scroll-mt-24 overflow-hidden rounded-md border border-outline bg-surface-elevated">
-      <div className="flex items-center gap-md border-b border-outline bg-surface-muted/60 px-base py-md text-xs font-medium text-on-surface-secondary">
-        <span aria-hidden="true" className="flex gap-1.5">
-          <span className="size-2 rounded-full bg-primary" />
-          <span className="size-2 rounded-full bg-accent" />
-          <span className="size-2 rounded-full bg-olive" />
-        </span>
-        Workspace preview
-        <span className="ml-auto hidden sm:inline">Private to your family</span>
-      </div>
       <div className="p-base sm:p-xl">
         <div className="flex flex-wrap items-center justify-between gap-md">
           <div>
             <h2 className="font-editorial text-3xl font-semibold tracking-tight sm:text-4xl">Aarav &amp; Meera</h2>
             <p className="mt-xs text-sm tabular-nums text-on-surface-secondary">14 February 2027 · Udaipur</p>
           </div>
-          <Badge variant="primary">42 days to go</Badge>
+          <p className="font-editorial text-2xl italic text-primary">42 days to go</p>
         </div>
         <dl className="my-lg grid grid-cols-2 gap-sm tabular-nums sm:gap-base lg:grid-cols-4">
           {metrics.map(([label, value]) => (
-            <div key={label} className="rounded-default border border-outline bg-surface p-md sm:p-base">
+            <div key={label} className="border-t border-outline pt-md">
               <dt className="text-xs font-medium text-on-surface-secondary">{label}</dt>
               <dd className="mt-sm text-base font-semibold tracking-tight sm:text-2xl">{value}</dd>
-              {label === "Tasks completed" && (
-                <div aria-hidden="true" className="mt-sm h-1 overflow-hidden rounded-full bg-surface-muted">
-                  <div className="h-full w-2/3 bg-primary" />
-                </div>
-              )}
             </div>
           ))}
         </dl>
@@ -82,19 +63,7 @@ function WorkspacePreview() {
               ))}
             </ul>
           </div>
-          <div className="rounded-default border border-outline bg-surface p-base">
-            <h3 className="mb-sm text-sm font-semibold">Family checklist</h3>
-            <ul className="divide-y divide-outline text-sm">
-              {["Confirm the photographer", "Choose the Sangeet playlist", "Send invitations"].map((task, index) => (
-                <li key={task} className="flex items-center gap-md py-base">
-                  <span aria-hidden="true" className="size-4 rounded-[4px] border border-outline-strong bg-surface-elevated text-center text-xs text-success">
-                    {index === 2 && "✓"}
-                  </span>
-                  {index === 2 ? <s className="text-on-surface-secondary">{task}</s> : task}
-                </li>
-              ))}
-            </ul>
-          </div>
+          <SampleChecklist />
         </div>
       </div>
     </section>
@@ -114,54 +83,54 @@ export default function Home() {
       <LandingHeader />
 
       <main id="main-content" className="flex-1">
-        <section className="mx-auto flex max-w-6xl flex-col items-center px-base py-12 text-center sm:py-16 lg:py-20">
-          <p className="inline-flex items-center gap-sm rounded-full bg-primary-subtle px-md py-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-primary">
-            <span aria-hidden="true" className="size-1.5 rounded-full bg-accent" />
-            Wedding workspace
-          </p>
-          <h1 className="mt-lg font-editorial text-[clamp(2.75rem,7vw,5.25rem)] font-semibold leading-[1.02] tracking-[-0.04em] text-balance">
-            Plan your entire wedding.{" "}
-            <em className="block font-medium text-primary">Together.</em>
-          </h1>
-          <p className="mt-5 max-w-[26rem] text-base leading-7 text-pretty text-on-surface-secondary sm:text-lg">
-            One shared space for both families to plan every celebration.
-          </p>
-          <div className="mt-7 flex w-full max-w-[20rem] flex-col gap-md sm:w-auto sm:max-w-none sm:flex-row">
-            <StartPlanning />
-            <a href="#how-it-works" className="inline-flex min-h-12 items-center justify-center rounded-sm border border-outline-strong bg-surface-elevated px-lg text-sm font-medium transition-colors hover:border-primary">
-              See How It Works
-            </a>
+        <section className="mx-auto grid max-w-7xl items-center gap-xl px-lg py-xl md:grid-cols-[.95fr_1.05fr] md:px-xl md:py-14 xl:gap-16">
+          <div className="lg:pl-xl">
+            <h1 className="font-editorial text-[clamp(3.1rem,6.4vw,5.7rem)] font-medium leading-[.99] tracking-[-0.04em] text-primary">
+              Two families.{" "}
+              <em className="block">One celebration.</em>
+            </h1>
+            <p className="mt-lg max-w-[26rem] text-base leading-7 text-pretty text-on-surface-secondary lg:text-lg">
+              Plan your wedding together. Share the guest list, divide up tasks and keep track of every rupee, from the Mehendi to the reception.
+            </p>
+            <div className="mt-lg flex flex-wrap items-center gap-base lg:gap-lg">
+              <StartPlanning />
+              <a href="#how-it-works" className="inline-flex min-h-12 items-center text-sm font-semibold text-primary underline decoration-accent underline-offset-8">
+                See How It Works
+              </a>
+            </div>
+          </div>
+          <div className="relative mx-auto w-full max-w-[37rem] rounded-t-[50%_42%] border border-accent p-sm md:p-md">
+            <Image src="/images/hero-udaipur-wedding.jpg" alt="A wedding ceremony under a flower-lined mandap"
+              width={960} height={940} preload sizes="(min-width: 768px) 45vw, 95vw"
+              className="aspect-[1.05] w-full rounded-t-[50%_42%] object-cover" />
           </div>
         </section>
-
-        <div id="experience" className="mx-auto max-w-[1184px] scroll-mt-24 px-base sm:px-xl">
-          <WorkspacePreview />
-          <section id="how-it-works" className="scroll-mt-20 py-16 text-center lg:py-24">
-            <h2 className="font-editorial text-4xl font-semibold sm:text-5xl">How it works</h2>
-            <ol className="mt-xl grid gap-xl md:grid-cols-3">
-              {steps.map(([title, description], index) => (
-                <li key={title}>
-                  <span aria-hidden="true" className="font-editorial text-3xl italic text-primary">0{index + 1}</span>
-                  <h3 className="mt-sm font-semibold">{title}</h3>
-                  <p className="mt-xs text-sm leading-6 text-on-surface-secondary">{description}</p>
-                </li>
-              ))}
-            </ol>
+        <div id="experience" className="mx-auto max-w-7xl scroll-mt-24 px-lg md:px-xl">
+          <section id="how-it-works" className="grid scroll-mt-20 items-center gap-xl border-t border-outline-strong py-14 lg:grid-cols-[1fr_2fr] lg:gap-14">
+            <div>
+              <Pavilion className="mb-lg w-32 text-accent" />
+              <h2 className="font-editorial text-4xl font-semibold leading-tight text-primary lg:text-5xl">One plan for both families</h2>
+              <p className="mt-base leading-7 text-on-surface-secondary">
+                Add your ceremonies, then invite family members to help. When a guest replies, everyone planning the wedding sees the new headcount.
+              </p>
+              <p className="mt-lg text-sm italic text-on-surface-secondary">Explore Aarav and Meera’s sample plan.</p>
+            </div>
+            <WorkspacePreview />
           </section>
-
-          <div className="grid gap-xl md:grid-cols-2">
+          <div className="grid gap-xl border-t border-outline-strong pt-14 md:grid-cols-[1.15fr_1fr] md:gap-14">
             <section id="wedding-websites" className="scroll-mt-24">
               <Image src="/images/mehendi-courtyard.jpg" alt="Ivory cushions in a courtyard prepared for Mehendi" width={800} height={500} loading="lazy" sizes="(min-width: 768px) 50vw, 100vw" className="aspect-[8/5] w-full rounded-md object-cover" />
               <h2 className="mt-base font-editorial text-3xl font-semibold">Wedding website themes</h2>
               <p className="mt-xs text-sm text-on-surface-secondary">Choose a theme and share your schedule with guests.</p>
             </section>
-            <section id="memories" className="scroll-mt-24">
+            <section id="memories" className="scroll-mt-24 md:mt-14">
               <Image src="/images/sangeet-lanterns.jpg" alt="Lanterns lighting a Udaipur courtyard at dusk" width={800} height={500} loading="lazy" sizes="(min-width: 768px) 50vw, 100vw" className="aspect-[8/5] w-full rounded-md object-cover" />
               <h2 className="mt-base font-editorial text-3xl font-semibold">Private photo gallery</h2>
               <p className="mt-xs text-sm text-on-surface-secondary">Guests scan a QR code to share their photos.</p>
             </section>
           </div>
-          <div className="py-16 text-center">
+          <div className="mt-14 flex flex-wrap items-center justify-between gap-lg border-t border-outline-strong py-12">
+            <h2 className="font-editorial text-4xl font-semibold text-primary">Start with your wedding date.</h2>
             <StartPlanning />
           </div>
         </div>

@@ -13,6 +13,7 @@ import {
   enqueueSingleGuestReminder,
 } from "../../src/modules/email-jobs/service";
 import {
+  getQueueLagSeconds,
   EMAIL_RETRY_DELAYS_MS,
   EMAIL_STALE_LOCK_TIMEOUT_MS,
   processEmailJobs,
@@ -145,6 +146,7 @@ describe("email delivery worker and cron endpoint", () => {
       }),
     );
 
+    expect(await getQueueLagSeconds(new Date(Date.now() + 1800_000))).toBeGreaterThanOrEqual(1800);
     const okRes = await processEmailsCronHandler(
       new Request(`${ORIGIN}/api/internal/cron/process-emails`, {
         method: "GET",
@@ -154,6 +156,8 @@ describe("email delivery worker and cron endpoint", () => {
     expect(okRes.status).toBe(200);
     expect(okRes.headers.get("cache-control")).toBe("no-store");
     expect((await okRes.json()).data).toMatchObject({
+      lagSeconds: 0,
+      attention: false,
       claimed: 1,
       sent: 1,
       retried: 0,

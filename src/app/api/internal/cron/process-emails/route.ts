@@ -1,4 +1,4 @@
-import { processEmailJobs } from "@/modules/email-jobs/worker";
+import { getQueueLagSeconds, processEmailJobs } from "@/modules/email-jobs/worker";
 import { getServerEnv } from "@/server/env";
 import { unauthenticatedError } from "@/server/http/errors";
 import { errorResponse, ok } from "@/server/http/response";
@@ -29,7 +29,12 @@ export async function GET(request: Request): Promise<Response> {
   try {
     assertCronAuthorized(request);
     const result = await processEmailJobs({ timeBudgetMs: 40_000, spacingMs: 550 });
-    return ok(result, { noStore: true });
+    const lagSeconds = await getQueueLagSeconds();
+    const attention = result.failed + result.staleFailed > 0 || lagSeconds >= 1800;
+    const metrics = { ...result, lagSeconds, attention };
+    const log = attention ? logger.warn : logger.info;
+    log("Email queue run", { operation: "email_jobs.run", ...metrics });
+    return ok(metrics, { noStore: true });
   } catch (error) {
     logger.warn("Cron email processor rejected", {
       route: "/api/internal/cron/process-emails",

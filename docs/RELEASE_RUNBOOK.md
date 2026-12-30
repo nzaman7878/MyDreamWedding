@@ -64,7 +64,8 @@ Vendor discovery calls OpenStreetMap Nominatim from the backend and requires **n
 
 1. Verify your sending domain (SPF + DKIM DNS records) in Resend and set `EMAIL_FROM` to a plain email on that domain.
 2. Keep Vercel Cron at 03:00 UTC as a daily fallback. Enable the five-minute GitHub Actions schedule in `.github/workflows/email.yml` on the default branch. Configure the production environment variable `APP_URL` (canonical HTTPS origin) and secret `CRON_SECRET` matching Vercel. Restrict environment access to trusted branches and allow unattended runs. Verify a manual dispatch and scheduled runs before launch. Each run processes up to 20 shared jobs within a claim budget of 40 seconds. Monitor backlog, provider quotas, Actions usage and delayed or failed runs. Never rely on the daily fallback alone.
-3. Verify the worker rejects missing/invalid Bearer tokens (`401`) and processes queued jobs on a valid Bearer call (`200`, `Cache-Control: no-store`).
+3. Monitor the email_jobs.run log for claim, delivery, retry and failure counts and lagSeconds (age of the oldest due pending job). The scheduled workflow fails on a terminal failure, an expired final lease, a malformed response or a backlog at least 30 minutes overdue. Enable workflow failure notifications and a missing-run alert in deployment monitoring. Check provider limits before retrying failed jobs in Guests → View campaign history.
+4. Verify the worker rejects missing/invalid Bearer tokens (`401`) and processes queued jobs on a valid Bearer call (`200`, `Cache-Control: no-store`).
 
 ---
 

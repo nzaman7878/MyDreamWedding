@@ -120,6 +120,16 @@ export async function claimNextEmailJob(
   ).lean();
 }
 
+export async function getQueueLagSeconds(now = new Date()) {
+  await connectDB();
+  const first = await getEmailJobModel()
+    .findOne({ status: "PENDING", nextAttemptAt: { $lte: now } })
+    .sort({ nextAttemptAt: 1, createdAt: 1 })
+    .select("nextAttemptAt")
+    .lean();
+  return first ? Math.floor((now.getTime() - first.nextAttemptAt.getTime()) / 1000) : 0;
+}
+
 export async function processEmailJobs(
   options: ProcessEmailBatchOptions = {},
 ): Promise<ProcessEmailBatchResult> {

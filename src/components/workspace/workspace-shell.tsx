@@ -170,6 +170,17 @@ export function WorkspaceShell({
       closeButtonRef.current?.focus();
 
       function handleKeyDown(event: KeyboardEvent) {
+        if (event.key === "Tab") {
+          const drawer = closeButtonRef.current?.closest('[role="dialog"]');
+          const controls = drawer?.querySelectorAll<HTMLElement>("button:not([disabled]), a[href]");
+          if (!controls?.length) return;
+          const first = controls[0];
+          const last = controls[controls.length - 1];
+          if (document.activeElement === (event.shiftKey ? first : last)) {
+            event.preventDefault();
+            (event.shiftKey ? last : first)?.focus();
+          }
+        }
         if (event.key === "Escape") {
           setDrawerOpen(false);
         }

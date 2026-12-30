@@ -117,6 +117,12 @@ describe("WorkspaceShell", () => {
     expect(document.activeElement).toBe(closeBtn);
     expect(openBtn.getAttribute("aria-expanded")).toBe("true");
 
+    fireEvent.keyDown(closeBtn, { key: "Tab", shiftKey: true });
+    const signOut = within(dialog).getByRole("button", { name: "Sign Out" });
+    expect(document.activeElement).toBe(signOut);
+    fireEvent.keyDown(signOut, { key: "Tab" });
+    expect(document.activeElement).toBe(closeBtn);
+
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("dialog", { name: "Workspace navigation" })).toBeNull();
     expect(openBtn.getAttribute("aria-expanded")).toBe("false");

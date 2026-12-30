@@ -36,6 +36,17 @@ const SAMPLE_GUEST: GuestSummary = {
 };
 
 describe("GuestsManager", () => {
+  test("reopens failed deliveries from persistent history", async () => {
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(Response.json({ data: [{ batchId: "past", type: "GUEST_INVITATION",
+        createdAt: SAMPLE_GUEST.createdAt, total: 3, failed: 1 }], pagination: { totalPages: 1 } }))
+      .mockResolvedValueOnce(Response.json({ data: { failed: 1, completed: true } }));
+    render(<GuestsManager initialGuests={[]} activeEvents={[]}
+      initialPagination={{ page: 1, limit: 20, total: 0, totalPages: 0 }} />);
+    fireEvent.click(screen.getByText("View campaign history"));
+    fireEvent.click(await screen.findByText(/3 emails · 1 failed/));
+    expect(await screen.findByText(/Retry Failed/)).toBeTruthy();
+  });
   test("creates a guest with selected event checkboxes and refreshes the directory", async () => {
     const fetchMock = vi
       .spyOn(globalThis, "fetch")

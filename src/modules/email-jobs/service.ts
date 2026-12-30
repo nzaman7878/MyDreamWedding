@@ -10,6 +10,7 @@ import {
   buildGuestInvitationEmail,
   buildRsvpReminderEmail,
 } from "@/server/email/templates";
+import { buildPagePagination, getPageSkip } from "@/server/http/pagination";
 import { getServerEnv } from "@/server/env";
 import { conflictError, notFoundError, validationError } from "@/server/http/errors";
 import { hashToken } from "@/server/security/crypto";
@@ -425,6 +426,37 @@ export async function renderEmailJob(
   });
 
   return { to: job.recipientEmail, ...template };
+}
+
+export interface Campaign {
+  batchId: string;
+  createdAt: string;
+  type: EmailJobType;
+  total: number;
+  failed: number;
+}
+
+export async function listCampaigns(weddingId: string, { page, limit }: { page: number; limit: number }) {
+  await connectDB();
+  const [result] = await getEmailJobModel().aggregate<{
+    data: Campaign[];
+    counts: { total: number }[];
+  }>([
+    { $match: { weddingId: new Types.ObjectId(weddingId) } },
+    { $group: {
+      _id: "$batchId", type: { $first: "$type" }, createdAt: { $min: "$createdAt" },
+      total: { $sum: 1 }, failed: { $sum: { $cond: [{ $eq: ["$status", "FAILED"] }, 1, 0] } },
+    } },
+    { $facet: {
+      counts: [{ $count: "total" }],
+      data: [
+        { $sort: { createdAt: -1, _id: 1 } },
+        { $skip: getPageSkip(page, limit) }, { $limit: limit },
+        { $project: { _id: 0, batchId: "$_id", type: 1, createdAt: { $toString: "$createdAt" }, total: 1, failed: 1 } },
+      ],
+    } },
+  ]);
+  return { data: result.data, pagination: buildPagePagination(page, limit, result.counts[0]?.total ?? 0) };
 }
 
 export interface EmailBatchProgress {

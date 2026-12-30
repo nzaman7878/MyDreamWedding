@@ -1,5 +1,6 @@
 "use client";
 
+import { CampaignHistory } from "./campaign-history";
 import { useState, type FormEvent } from "react";
 import {
   Badge,
@@ -518,6 +519,12 @@ export function GuestsManager({
           <Button onClick={openCreate}>Add Guest</Button>
         </div>
       </div>
+
+      <CampaignHistory onSelect={(batchId, label) => {
+        setActiveBatch({ batchId, label, progress: null, skippedMissingEmail: 0,
+          skippedIneligible: 0, skippedDuplicate: 0 });
+        void refreshBatchProgress(batchId);
+      }} />
 
       {activeBatch ? (
         <section

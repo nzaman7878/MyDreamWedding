@@ -4,6 +4,7 @@ import mongoose from "mongoose";
 import { MongoMemoryReplSet } from "mongodb-memory-server-core";
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { POST as signupHandler } from "../../src/app/api/auth/signup/route";
+import { GET as history } from "../../src/app/api/email-batches/route";
 import { GET as getBatchHandler } from "../../src/app/api/email-batches/[batchId]/route";
 import { POST as retryFailedBatchHandler } from "../../src/app/api/email-batches/[batchId]/retry-failed/route";
 import { POST as sendBulkInvitationsHandler } from "../../src/app/api/guests/actions/send-invitations/route";
@@ -123,6 +124,13 @@ describe("email batch progress and retry-failed APIs", () => {
       makeJson("/api/guests/actions/send-invitations", "POST", { scope: "ALL_UNSENT" }, wedA.cookie),
     );
     const { batchId } = (await enqueueRes.json()).data as { batchId: string };
+    const batches = await history(makeJson("/api/email-batches", "GET", undefined, wedA.cookie));
+    expect(batches.headers.get("cache-control")).toBe("no-store");
+    expect((await batches.json()).data).toEqual([
+      { batchId, type: "GUEST_INVITATION", createdAt: expect.any(String), total: 2, failed: 0 },
+    ]);
+    const other = await history(makeJson("/api/email-batches", "GET", undefined, wedB.cookie));
+    expect((await other.json()).data).toEqual([]);
 
     // Unauthenticated & foreign wedding denied
     expect(

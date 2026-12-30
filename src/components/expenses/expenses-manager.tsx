@@ -319,29 +319,18 @@ export function ExpensesManager({
   }
 
   return (
-    <div className="flex flex-col gap-xl">
-      <div className="flex flex-wrap items-start justify-between gap-base border-b border-outline pb-lg">
-        <div>
-          <p className="mb-xs text-xs font-medium uppercase leading-4 tracking-[0.14em] text-on-surface-secondary">
-            Expenses
-          </p>
-          <h1 className="font-editorial text-[32px] font-medium leading-[38px] text-on-surface md:text-[38px] md:leading-[44px]">
-            Expense Records
-          </h1>
-          <p className="mt-xs text-sm leading-[22px] text-on-surface-secondary">
-            Track wedding payments in INR against ceremonies and booked vendors.
-          </p>
-        </div>
-
+    <div className="flex flex-col gap-base md:gap-lg">
+      <header className="flex flex-wrap items-center justify-between gap-sm">
+        <h1 className="font-editorial text-4xl font-semibold">Expenses</h1>
         <Button onClick={openCreate}>Add Expense</Button>
-      </div>
+      </header>
 
       {summary ? (
         <section
           aria-label="Expense summary"
-          className="grid grid-cols-1 gap-base rounded-md border border-outline bg-surface-elevated p-lg lg:grid-cols-12"
+          className="flex flex-col gap-md border-y border-outline py-base"
         >
-          <div className="flex flex-col justify-center gap-xs lg:col-span-4 lg:border-r lg:border-outline lg:pr-lg">
+          <div className="flex flex-wrap items-baseline justify-between gap-sm">
             <p className="text-xs font-medium uppercase leading-4 tracking-[0.12em] text-on-surface-secondary">
               {hasActiveFilters() ? "Filtered Spending" : "Total Wedding Expense"}
             </p>
@@ -354,10 +343,10 @@ export function ExpensesManager({
             </p>
           </div>
 
-          <div className="flex flex-col gap-sm lg:col-span-8">
-            <p className="text-xs font-medium uppercase leading-4 tracking-[0.12em] text-on-surface-secondary">
-              Breakdown by Category
-            </p>
+          <details>
+            <summary className="min-h-11 cursor-pointer py-md text-sm font-semibold text-primary">
+              Breakdown by category
+            </summary>
             {summary.byCategory.length === 0 ? (
               <p className="text-sm text-on-surface-secondary">
                 No spending recorded for the current selection.
@@ -394,52 +383,57 @@ export function ExpensesManager({
                 })}
               </ul>
             )}
-          </div>
+          </details>
         </section>
       ) : null}
 
       {/* Filters */}
-      <div className="grid grid-cols-1 gap-base rounded-md border border-outline bg-surface-elevated p-base sm:grid-cols-2 lg:grid-cols-5">
-        <SelectField
-          label="Category"
-          placeholder="All categories"
-          options={CATEGORY_OPTIONS}
-          value={filters.category}
-          onChange={(event) =>
-            void fetchExpenses(
-              { ...filters, category: event.target.value as ExpenseCategory | "" },
-              1,
-            )
-          }
-        />
-        <SelectField
-          label="Event"
-          placeholder="All events"
-          options={activeEvents.map((e) => ({ value: e.id, label: e.name }))}
-          value={filters.eventId}
-          onChange={(event) => void fetchExpenses({ ...filters, eventId: event.target.value }, 1)}
-        />
-        <VendorPicker
-          initial={activeVendors}
-          pages={vendorPages}
-          label="Vendor"
-          placeholder="All vendors"
-          value={filters.vendorId}
-          onChange={(event) => void fetchExpenses({ ...filters, vendorId: event.target.value }, 1)}
-        />
-        <InputField
-          label="From date"
-          type="date"
-          value={filters.from}
-          onChange={(event) => void fetchExpenses({ ...filters, from: event.target.value }, 1)}
-        />
-        <InputField
-          label="To date"
-          type="date"
-          value={filters.to}
-          onChange={(event) => void fetchExpenses({ ...filters, to: event.target.value }, 1)}
-        />
-      </div>
+      <details>
+        <summary className="min-h-11 cursor-pointer py-md text-sm font-semibold text-primary">
+          Filter expenses {hasActiveFilters() ? "· applied" : ""}
+        </summary>
+        <div className="grid gap-base pb-base sm:grid-cols-2 xl:grid-cols-5">
+          <SelectField
+            label="Category"
+            placeholder="All categories"
+            options={CATEGORY_OPTIONS}
+            value={filters.category}
+            onChange={(event) =>
+              void fetchExpenses(
+                { ...filters, category: event.target.value as ExpenseCategory | "" },
+                1,
+              )
+            }
+          />
+          <SelectField
+            label="Event"
+            placeholder="All events"
+            options={activeEvents.map((e) => ({ value: e.id, label: e.name }))}
+            value={filters.eventId}
+            onChange={(event) => void fetchExpenses({ ...filters, eventId: event.target.value }, 1)}
+          />
+          <VendorPicker
+            initial={activeVendors}
+            pages={vendorPages}
+            label="Vendor"
+            placeholder="All vendors"
+            value={filters.vendorId}
+            onChange={(event) => void fetchExpenses({ ...filters, vendorId: event.target.value }, 1)}
+          />
+          <InputField
+            label="From date"
+            type="date"
+            value={filters.from}
+            onChange={(event) => void fetchExpenses({ ...filters, from: event.target.value }, 1)}
+          />
+          <InputField
+            label="To date"
+            type="date"
+            value={filters.to}
+            onChange={(event) => void fetchExpenses({ ...filters, to: event.target.value }, 1)}
+          />
+        </div>
+      </details>
 
       {hasActiveFilters() ? (
         <div className="flex justify-end">
@@ -496,6 +490,7 @@ export function ExpensesManager({
 
           <div className="grid grid-cols-1 gap-base sm:grid-cols-2">
             <InputField
+              autoFocus
               label="Expense title"
               name="title"
               placeholder="Photographer advance"
@@ -611,7 +606,7 @@ export function ExpensesManager({
         />
       ) : (
         <>
-          <Table>
+          <Table className="records payments">
             <TableHead>
               <TableRow>
                 <TableHeaderCell>Expense</TableHeaderCell>
@@ -637,14 +632,14 @@ export function ExpensesManager({
                   </TableCell>
                   <TableCell numeric>{formatWeddingDate(expense.expenseDate)}</TableCell>
                   <TableCell className="text-on-surface-secondary">
-                    {expense.event
+                    <span className="xl:hidden">Event · </span>{expense.event
                       ? expense.event.archivedAt
                         ? `${expense.event.name} (archived)`
                         : expense.event.name
                       : "General"}
                   </TableCell>
-                  <TableCell className="text-on-surface-secondary">
-                    {expense.vendor
+                  <TableCell className={expense.vendor ? "text-on-surface-secondary" : "hidden xl:table-cell"}>
+                    <span className="xl:hidden">Vendor · </span>{expense.vendor
                       ? expense.vendor.archivedAt
                         ? `${expense.vendor.name} (archived)`
                         : expense.vendor.name

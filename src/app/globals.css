@@ -172,3 +172,14 @@
   .households td:nth-child(2) { min-width: 11.5rem; }
   .households td:last-child { width: 18rem; }
 }
+
+@media (width < 80rem) {
+  .payments tbody td:nth-child(6) {
+    grid-area: 1 / 2;
+    color: var(--color-primary);
+    font-size: 1rem;
+    max-width: 42vw;
+  }
+  .payments tbody td:nth-child(2) { grid-area: 2 / 2; text-align: right; }
+  .payments tbody td:nth-child(3) { grid-area: 2 / 1; }
+}

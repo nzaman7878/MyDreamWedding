@@ -60,6 +60,9 @@ try {
   await seed("guests", { name: "Kavita & Arjun Sharma", maxGuests: 3,
     email: "family@example.com", invitedEventIds: [ceremony.id] });
 
+  await seed("expenses", { title: "Palace venue booking", category: "VENUE",
+    amountPaise: 15000000, expenseDate: "2026-12-10" });
+
   for (const width of [390, 768, 1280]) {
     await page.setViewportSize({ width, height: 844 });
     for (const suffix of ["", "/guests", "/tasks", "/events", "/vendors", "/expenses", "/photos",
@@ -74,7 +77,7 @@ try {
         return document.documentElement.scrollWidth - window.innerWidth;
       });
       assert.ok(overflow <= 1, path + " overflows by " + overflow + "px at " + width);
-      if (suffix === "/guests") {
+      if (suffix === "/guests" || suffix === "/expenses") {
         const metrics = await page.locator("table").evaluate(table => ({
           top: table.getBoundingClientRect().top,
           overflow: table.scrollWidth - table.parentElement.clientWidth,

@@ -31,7 +31,7 @@ Vendor discovery calls OpenStreetMap Nominatim from the backend and requires **n
 
 1. Create isolated databases/clusters for Preview and Production with automated daily snapshots (if on M10+; or scheduled export on M0).
 2. Configure Network Access appropriate for Vercel serverless egress.
-3. Verify Mongoose indexes are created on first boot (or via an authenticated startup check) across all collections:
+3. Production disables automatic indexing. Before routing traffic, inject the target MONGODB_URI in a trusted release shell after npm ci. Run `npm run db:indexes` to create and verify declared indexes without dropping extra indexes. Run `npm run db:check` for a read-only gate. Stop the release on failures and review duplicate data or conflicting definitions manually. Repeat for every environment and schema change. Alternatively dispatch the Verify production indexes workflow on the default branch with a protected production MONGODB_URI secret and approved database network access. It defaults to verification only.
    - `users`: `unique(emailNormalized)`
    - `sessions`: `unique(tokenHash)`, TTL on `expiresAt`
    - `password_reset_tokens`: `unique(tokenHash)`, `expiresAt`

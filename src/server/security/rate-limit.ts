@@ -21,7 +21,7 @@ const rateLimitCounterSchema = new Schema<RateLimitCounterDoc>(
 
 rateLimitCounterSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
-function getRateLimitModel(): Model<RateLimitCounterDoc> {
+export function getRateLimitModel(): Model<RateLimitCounterDoc> {
   return (
     (mongoose.models.RateLimitCounter as Model<RateLimitCounterDoc> | undefined) ??
     mongoose.model<RateLimitCounterDoc>(

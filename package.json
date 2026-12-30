@@ -6,6 +6,8 @@
     "node": ">=22.19.0"
   },
   "scripts": {
+    "db:check": "node --conditions=react-server --import tsx scripts/indexes.ts",
+    "db:indexes": "npm run db:check -- --apply",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
@@ -36,6 +38,7 @@
     "mongodb-memory-server-core": "11.5.0",
     "postcss": "^8.5.0",
     "tailwindcss": "^4.1.0",
+    "tsx": "^4.23.18",
     "typescript": "^5.9.0",
     "vitest": "^4.0.0"
   }

@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import mongoose from "mongoose";
 import { MongoMemoryReplSet } from "mongodb-memory-server-core";
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
+import { verifyIndexes } from "../../src/server/db/indexes";
 import { connectDB } from "../../src/server/db/mongoose";
 
 vi.mock("server-only", () => ({}));
@@ -41,6 +42,20 @@ test("a rejected connection can be retried and concurrent callers share one pool
     connect.mockRestore();
   }
 }, 20_000);
+
+test("release provisioning detects missing indexes and preserves custom indexes", async () => {
+  const { connection } = await connectDB();
+  connection.config.autoIndex = false;
+  await expect(verifyIndexes()).rejects.toThrow("Missing indexes");
+  expect(await verifyIndexes(true)).toBe(15);
+  const memberships = connection.db!.collection("wedding_memberships");
+  await memberships.createIndex({ custom: 1 });
+  await memberships.dropIndex("userId_1");
+  await expect(verifyIndexes()).rejects.toThrow("wedding_memberships");
+  await verifyIndexes(true);
+  expect(await memberships.indexExists("custom_1")).toBe(true);
+  expect(await verifyIndexes()).toBe(15);
+}, 30000);
 
 test("a failed transaction rolls back a fixture insert", async () => {
   const { connection } = await connectDB();

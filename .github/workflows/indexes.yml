@@ -1,0 +1,28 @@
+name: Verify production indexes
+on:
+  workflow_dispatch:
+    inputs:
+      provision:
+        description: Create missing schema indexes before verification
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  indexes:
+    if: github.ref_name == github.event.repository.default_branch
+    environment: production
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Check declared indexes
+        env:
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+          APPLY: ${{ inputs.provision }}
+        run: |
+          if [ "$APPLY" = true ]; then npm run db:indexes; else npm run db:check; fi

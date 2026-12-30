@@ -148,7 +148,7 @@ export default function Home() {
           </div>
           <nav
             aria-label="Footer"
-            className="flex flex-wrap items-center gap-lg text-[13px] leading-5 text-on-surface-secondary"
+            className="flex flex-wrap items-center gap-x-base gap-y-xs text-sm leading-5 text-on-surface-secondary [&_a]:inline-flex [&_a]:min-h-11 [&_a]:min-w-11 [&_a]:items-center"
           >
             <a href="#experience" className="hover:text-on-surface">
               Features

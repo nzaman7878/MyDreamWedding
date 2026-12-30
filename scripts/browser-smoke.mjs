@@ -45,6 +45,13 @@ try {
     await page.locator('form button[type="submit"]').click();
     await page.waitForURL(origin + destination);
   }
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/");
+  const links = page.getByRole("navigation", { name: "Footer" }).getByRole("link");
+  assert.ok(await links.evaluateAll(items => items.length > 0 && items.every(item => {
+    const rect = item.getBoundingClientRect();
+    return rect.width >= 44 && rect.height >= 44 && rect.right <= innerWidth;
+  })), "Footer links must fit and be at least 44px");
   await page.goto("/signup", { waitUntil: "networkidle" });
   await submit({ name: "Aditi Rao", email: "smoke@example.com", password: secret() }, "/onboarding/create-wedding");
   await submit({ brideName: "Aditi", groomName: "Rohan", city: "Jaipur", state: "Rajasthan",

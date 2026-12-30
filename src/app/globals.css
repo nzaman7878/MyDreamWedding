@@ -207,3 +207,34 @@
   .suppliers tbody td:nth-child(2) { grid-area: 1 / 2; max-width: 37vw; }
   .suppliers tbody td:first-child { font-weight: 600; }
 }
+
+.share-sheet {
+  position: fixed;
+  inset: auto 0 0;
+  margin: auto;
+  width: 100%;
+  max-width: 36rem;
+  max-height: 90dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 24px 20px max(24px, env(safe-area-inset-bottom));
+  border-radius: 12px 12px 0 0;
+  color: var(--color-on-surface);
+  background: var(--color-surface-elevated);
+}
+.share-sheet[open] { display: flex; flex-direction: column; gap: 16px; }
+.share-sheet::backdrop { background-color: rgb(28 53 43 / 42%); }
+body:has(.share-sheet[open]) { overflow: hidden; }
+@media (width >= 40rem) {
+  .share-sheet { inset: 0; border-radius: 12px; padding: 32px; }
+}
+
+@media (width < 48rem) and (min-height: 720px) {
+  .guest-filters:not(:has(details[open])) {
+    position: sticky;
+    top: 60px;
+    z-index: 10;
+    background: var(--color-surface);
+    padding-block: 4px;
+  }
+}

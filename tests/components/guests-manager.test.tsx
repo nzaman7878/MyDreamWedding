@@ -172,6 +172,9 @@ describe("GuestsManager", () => {
       ),
     );
 
+    // jsdom does not implement the native dialog lifecycle.
+    HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+    HTMLDialogElement.prototype.close = function () { this.open = false; };
     Object.defineProperty(navigator, "clipboard", {
       value: { writeText: vi.fn().mockRejectedValueOnce(new Error("Denied")) },
       configurable: true,
@@ -193,6 +196,7 @@ describe("GuestsManager", () => {
 
     expect(fetchMock).toHaveBeenCalledWith("/api/guests/guest-1/invitation-link");
     const linkInput = screen.getByLabelText("Private invitation link") as HTMLInputElement;
+    expect(screen.getByRole("dialog", { name: /Share invitation/ })).toBeTruthy();
     expect(linkInput.value).toBe(shareUrl);
     expect(linkInput.readOnly).toBe(true);
 

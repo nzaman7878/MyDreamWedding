@@ -87,6 +87,15 @@ try {
         assert.ok(metrics.top < 690, path + " records below viewport");
         assert.ok(metrics.overflow <= 1, path + " requires horizontal scrolling");
       }
+      if (width === 390 && suffix === "/guests") {
+        const share = page.getByRole("button", { name: "Share", exact: true });
+        await share.click();
+        const sheet = page.getByRole("dialog", { name: /Share invitation/ });
+        await sheet.waitFor();
+        await page.keyboard.press("Escape");
+        await sheet.waitFor({ state: "hidden" });
+        assert.ok(await share.evaluate(element => element === document.activeElement));
+      }
       if (width === 390 && !suffix) {
         const open = page.getByRole("button", { name: "Open navigation menu" });
         await open.click();

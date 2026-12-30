@@ -3,7 +3,7 @@
 import { ListPagination } from "@/components/ui/list-pagination";
 
 import { CampaignHistory } from "./campaign-history";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   Badge,
   Button,
@@ -123,6 +123,8 @@ export function GuestsManager({
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [shareLoadingId, setShareLoadingId] = useState<string | null>(null);
+  const shareTrigger = useRef<HTMLButtonElement>(null);
+  const shareDialog = useRef<HTMLDialogElement>(null);
   const [shareState, setShareState] = useState<GuestShareState | null>(null);
   const [copiedShareLink, setCopiedShareLink] = useState(false);
   const [copyFallbackMessage, setCopyFallbackMessage] = useState<string | null>(null);
@@ -275,6 +277,17 @@ export function GuestsManager({
       setSubmitting(false);
     }
   }
+
+  useEffect(() => {
+    const dialog = shareDialog.current;
+    if (!dialog || !shareState) return;
+    dialog.showModal();
+    dialog.querySelector("input")?.focus();
+    return () => {
+      dialog.close();
+      shareTrigger.current?.focus();
+    };
+  }, [shareState]);
 
   async function handleOpenShare(guest: GuestSummary) {
     setShareLoadingId(guest.id);
@@ -508,7 +521,7 @@ export function GuestsManager({
       ) : null}
 
       {/* Search & filters */}
-      <div className="grid gap-sm md:grid-cols-12 md:items-start">
+      <div className={`grid gap-sm md:grid-cols-12 md:items-start ${formOpen ? "" : "guest-filters"}`}>
         <form onSubmit={handleSearchSubmit} className="flex flex-wrap items-end gap-sm md:col-span-8">
           <InputField
             label="Search guests"
@@ -583,9 +596,11 @@ export function GuestsManager({
       ) : null}
 
       {shareState ? (
-        <section
+        <dialog
+          ref={shareDialog}
+          onCancel={() => setShareState(null)}
           aria-label={`Share invitation for ${shareState.guestName}`}
-          className="flex flex-col gap-base rounded-md border border-outline bg-surface-elevated p-lg sm:p-xl"
+          className="share-sheet"
         >
           <div className="flex flex-wrap items-start justify-between gap-base">
             <div>
@@ -600,6 +615,7 @@ export function GuestsManager({
               variant="ghost"
               size="sm"
               onClick={() => {
+                shareDialog.current?.close();
                 setShareState(null);
                 setCopiedShareLink(false);
                 setCopyFallbackMessage(null);
@@ -610,7 +626,6 @@ export function GuestsManager({
           </div>
 
           <InputField
-            autoFocus
             label="Private invitation link"
             name="invitationLink"
             type="text"
@@ -646,7 +661,7 @@ export function GuestsManager({
               Open Invitation
             </a>
           </div>
-        </section>
+        </dialog>
       ) : null}
 
       {formOpen ? (
@@ -893,29 +908,33 @@ export function GuestsManager({
                           <Button
                             variant="outline"
                             size="sm"
+                            disabled={shareLoadingId !== null}
                             isLoading={shareLoadingId === guest.id}
-                            onClick={() => void handleOpenShare(guest)}
+                            onClick={event => {
+                              shareTrigger.current = event.currentTarget;
+                              void handleOpenShare(guest);
+                            }}
                           >
                             Share
                           </Button>
                           <details>
                             <summary className="min-h-11 cursor-pointer px-sm py-md font-medium text-primary">More</summary>
-                          {guest.email && guest.rsvpStatus === "PENDING" ? (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              isLoading={campaignBusyKey === `rem-${guest.id}`}
-                              onClick={() =>
-                                void enqueueEmailCampaign({
-                                  busyKey: `rem-${guest.id}`,
-                                  label: `Reminder for ${guest.name}`,
-                                  url: `/api/guests/${guest.id}/send-reminder`,
-                                })
-                              }
-                            >
-                              Remind
-                            </Button>
-                          ) : null}
+                            {guest.email && guest.rsvpStatus === "PENDING" ? (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                isLoading={campaignBusyKey === `rem-${guest.id}`}
+                                onClick={() =>
+                                  void enqueueEmailCampaign({
+                                    busyKey: `rem-${guest.id}`,
+                                    label: `Reminder for ${guest.name}`,
+                                    url: `/api/guests/${guest.id}/send-reminder`,
+                                  })
+                                }
+                              >
+                                Remind
+                              </Button>
+                            ) : null}
                             <Button variant="outline" size="sm" onClick={() => openEdit(guest)}>
                               Edit
                             </Button>

@@ -804,7 +804,7 @@ export function GuestsManager({
           description={
             hasActiveFilters()
               ? "Try a different search query or clear filters to view the full guest list."
-              : "Add your first family household to assign ceremony invitations and track RSVPs."
+              : "Add one household per invitation. Choose their ceremonies and how many people can attend."
           }
           action={
             hasActiveFilters() ? (

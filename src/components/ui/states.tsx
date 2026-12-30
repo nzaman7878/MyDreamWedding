@@ -13,20 +13,20 @@ export function EmptyState({ title, description, icon, action, className }: Empt
   return (
     <section
       className={cn(
-        "flex flex-col items-center justify-center rounded-md border border-dashed border-outline-strong bg-surface-elevated px-lg py-3xl text-center",
+        "flex flex-col items-center justify-center border-y border-outline px-base py-xl sm:py-3xl text-center",
         className,
       )}
     >
       {icon ? (
         <div
           aria-hidden="true"
-          className="mb-base flex h-12 w-12 items-center justify-center rounded-full bg-surface-muted text-primary"
+          className="mb-base flex items-center justify-center text-primary"
         >
           {icon}
         </div>
       ) : null}
       <h2 className="text-base font-semibold leading-6 text-on-surface">{title}</h2>
-      <p className="mt-xs max-w-(--container-md) text-sm leading-[22px] text-on-surface-secondary">
+      <p className="mt-xs max-w-[42ch] text-pretty text-sm leading-[22px] text-on-surface-secondary">
         {description}
       </p>
       {action ? <div className="mt-lg">{action}</div> : null}

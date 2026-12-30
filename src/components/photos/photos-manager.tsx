@@ -470,7 +470,7 @@ export function PhotosManager({
       {photos.length === 0 ? (
         <EmptyState
           title="No photos in this album yet"
-          description="Upload JPEG, PNG, or WebP images to build your private wedding collection."
+          description="Upload a JPEG, PNG or WebP photo. To collect photos from guests, enable guest uploads and share the private link."
         />
       ) : (
         <>

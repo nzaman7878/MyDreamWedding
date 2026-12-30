@@ -1,5 +1,6 @@
 "use client";
 
+import { Pavilion } from "@/components/ui/pavilion";
 import { useState, type FormEvent } from "react";
 import {
   Badge,
@@ -430,8 +431,9 @@ export function EventsManager({
       {events.length === 0 ? (
         <div className="flex flex-col gap-lg">
           <EmptyState
+            icon={<Pavilion className="w-36 text-accent" />}
             title="No ceremonies scheduled yet"
-            description="Start building your itinerary with preset Indian wedding ceremonies or add a custom event."
+            description="Add your Mehendi below, or choose a different ceremony above. You can fill in the venue later."
             action={<Button onClick={() => openCreate("MEHENDI")}>Add Mehendi</Button>}
           />
           <div className="flex flex-wrap justify-center gap-sm">

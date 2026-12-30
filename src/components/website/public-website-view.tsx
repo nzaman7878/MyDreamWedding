@@ -1,4 +1,6 @@
-import { formatWeddingDate, formatWeddingTime } from "@/lib/format";
+import { Monogram } from "@/components/ui/monogram";
+import { Pavilion } from "@/components/ui/pavilion";
+import { timeZoneLabel, formatWeddingDate, formatWeddingTime } from "@/lib/format";
 import type { PublicWeddingWebsiteData } from "@/modules/website/service";
 
 export interface PublicWebsiteViewProps {
@@ -77,7 +79,7 @@ function EventScheduleList({
           return (
             <li
               key={`${event.name}-${event.startsAt}-${index}`}
-              className="flex flex-col gap-xs overflow-hidden rounded-md border border-outline bg-surface-elevated p-lg"
+              className="flex flex-col gap-xs overflow-hidden border-l-2 border-accent py-sm pl-lg"
             >
               {event.coverImageUrl ? (
                 <div className="mb-sm h-40 w-full overflow-hidden rounded-sm border border-outline bg-surface-muted">
@@ -89,10 +91,10 @@ function EventScheduleList({
                   />
                 </div>
               ) : null}
-              <p className="text-xs font-medium uppercase leading-4 tracking-[0.14em] tabular-nums text-accent">
+              <p className="text-xs font-medium uppercase leading-4 tracking-[0.08em] tabular-nums text-primary">
                 {dateLabel}
               </p>
-              <h3 className="font-editorial text-2xl font-medium leading-8 text-on-surface">
+              <h3 className="font-editorial text-3xl font-semibold leading-8 text-on-surface">
                 {event.name}
               </h3>
               <p className="text-sm font-medium tabular-nums text-primary">
@@ -141,6 +143,11 @@ function EventScheduleList({
                 </p>
               </div>
               <div className="flex flex-col gap-xs sm:col-span-8">
+                {event.coverImageUrl && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={event.coverImageUrl} alt={`${event.name} cover`}
+                    loading="lazy" className="mb-base aspect-[2/1] w-full object-cover" />
+                )}
                 <h3 className="font-editorial text-2xl font-medium leading-7 text-on-surface">
                   {event.name}
                 </h3>
@@ -168,7 +175,7 @@ function EventScheduleList({
   }
 
   return (
-    <ol className="flex flex-col gap-base">
+    <ol className="flex flex-col">
       {events.map((event, index) => {
         const dateLabel = formatWeddingDate(event.startsAt, timeZone);
         const startLabel = formatWeddingTime(event.startsAt, timeZone);
@@ -176,7 +183,7 @@ function EventScheduleList({
         return (
           <li
             key={`${event.name}-${event.startsAt}-${index}`}
-            className="flex flex-col items-center gap-xs rounded-md border border-outline bg-surface p-lg text-center"
+            className="flex flex-col items-center gap-xs border-t border-accent/50 py-lg text-center"
           >
             {event.coverImageUrl ? (
               <div className="mb-sm h-44 w-full max-w-lg overflow-hidden rounded-sm border border-outline bg-surface-muted">
@@ -223,21 +230,19 @@ function ClassicWeddingTheme({ website }: PublicWebsiteViewProps) {
   const message = website.welcomeMessage ?? website.description;
 
   return (
-    <div data-theme="CLASSIC" className="min-h-dvh bg-surface px-base py-xl sm:px-lg sm:py-3xl">
-      <article className="mx-auto flex w-full max-w-3xl flex-col overflow-hidden rounded-md border border-outline bg-surface-elevated">
-        <div className="h-64 w-full overflow-hidden border-b border-outline bg-surface-muted sm:h-80">
+    <div data-theme="CLASSIC" className="min-h-dvh bg-surface px-lg py-xl [overflow-wrap:anywhere] sm:py-14">
+      <article className="mx-auto flex w-full max-w-3xl flex-col">
+        <div className="mx-auto h-56 w-full max-w-[34rem] overflow-hidden rounded-t-[50%_65%] border border-accent p-sm sm:h-80">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={website.coverImageUrl ?? "/images/hero-udaipur-wedding.jpg"}
             alt={`${website.groomName} and ${website.brideName} wedding celebration`}
-            className="h-full w-full object-cover object-center"
+            className="h-full w-full rounded-t-[50%_65%] object-cover object-center"
           />
         </div>
-        <div className="flex flex-col gap-2xl px-lg py-2xl sm:px-3xl">
+        <div className="flex flex-col gap-xl py-xl sm:px-xl">
           <header className="flex flex-col items-center gap-sm text-center">
-            <p className="text-xs font-medium uppercase leading-4 tracking-[0.2em] text-accent">
-              Wedding Celebration
-            </p>
+            <Monogram brideName={website.brideName} groomName={website.groomName} />
             <h1 className="font-editorial text-[42px] font-medium leading-[48px] text-on-surface sm:text-[54px] sm:leading-[60px]">
               {website.title}
             </h1>
@@ -264,14 +269,15 @@ function ClassicWeddingTheme({ website }: PublicWebsiteViewProps) {
                 Order of Celebrations
               </h2>
               <p className="mt-xs text-[13px] text-on-surface-secondary">
-                Times shown in {website.timeZone}
+                All times in {timeZoneLabel(website.timeZone)}
               </p>
             </div>
             <EventScheduleList events={website.events} timeZone={website.timeZone} variant="classic" />
           </section>
           <LivestreamSection livestream={website.livestream} title={website.title} />
         </div>
-        <footer className="border-t border-outline bg-surface px-lg py-base text-center text-xs text-on-surface-secondary">
+        <Pavilion className="mx-auto w-48 text-accent" />
+        <footer className="border-t border-accent bg-surface px-lg py-base text-center text-xs text-on-surface-secondary">
           {website.groomName} &amp; {website.brideName} · Hosted on MyDreamWedding
         </footer>
       </article>
@@ -284,8 +290,8 @@ function MinimalWeddingTheme({ website }: PublicWebsiteViewProps) {
   const message = website.welcomeMessage ?? website.description;
 
   return (
-    <div data-theme="MINIMAL" className="min-h-dvh bg-surface-elevated px-base py-2xl sm:px-xl sm:py-4xl">
-      <article className="mx-auto flex w-full max-w-4xl flex-col gap-3xl">
+    <div data-theme="MINIMAL" className="[overflow-wrap:anywhere] min-h-dvh bg-surface-elevated px-base py-2xl sm:px-xl sm:py-4xl">
+      <article className="mx-auto flex w-full max-w-4xl flex-col gap-xl md:gap-3xl">
         <header className="grid grid-cols-1 gap-xl border-b border-outline pb-2xl md:grid-cols-12 md:items-end">
           <div className="flex flex-col gap-sm md:col-span-7">
             <p className="text-xs font-medium uppercase leading-4 tracking-[0.16em] text-on-surface-secondary">
@@ -303,7 +309,7 @@ function MinimalWeddingTheme({ website }: PublicWebsiteViewProps) {
           ) : null}
         </header>
 
-        <div className="h-64 w-full overflow-hidden rounded-sm border border-outline bg-surface-muted sm:h-96">
+        <div className="aspect-[16/9] w-full overflow-hidden bg-surface-muted">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={website.coverImageUrl ?? "/images/hero-udaipur-wedding.jpg"}
@@ -320,7 +326,7 @@ function MinimalWeddingTheme({ website }: PublicWebsiteViewProps) {
             >
               Schedule
             </h2>
-            <p className="text-xs text-on-surface-secondary">{website.timeZone}</p>
+            <p className="text-xs text-on-surface-secondary">All times in {timeZoneLabel(website.timeZone)}</p>
           </div>
           <EventScheduleList events={website.events} timeZone={website.timeZone} variant="minimal" />
         </section>
@@ -340,12 +346,10 @@ function ModernWeddingTheme({ website }: PublicWebsiteViewProps) {
   const message = website.welcomeMessage ?? website.description;
 
   return (
-    <div data-theme="MODERN" className="min-h-dvh bg-surface">
+    <div data-theme="MODERN" className="[overflow-wrap:anywhere] min-h-dvh bg-surface">
       <header className="grid grid-cols-1 border-b border-outline lg:grid-cols-12">
         <div className="flex flex-col justify-between gap-xl bg-primary px-lg py-2xl text-on-primary sm:px-2xl sm:py-3xl lg:col-span-5">
-          <p className="text-xs font-medium uppercase leading-4 tracking-[0.18em] text-accent">
-            Save the Date
-          </p>
+          <Pavilion className="w-36 text-accent" />
           <div className="flex flex-col gap-sm">
             <h1 className="font-editorial text-[44px] font-medium leading-[48px] text-on-primary sm:text-[56px] sm:leading-[60px]">
               {website.title}
@@ -381,7 +385,7 @@ function ModernWeddingTheme({ website }: PublicWebsiteViewProps) {
               Celebrations
             </h2>
             <p className="text-[13px] text-on-surface-secondary">
-              Times shown in {website.timeZone}
+              All times in {timeZoneLabel(website.timeZone)}
             </p>
           </div>
           <EventScheduleList events={website.events} timeZone={website.timeZone} variant="modern" />

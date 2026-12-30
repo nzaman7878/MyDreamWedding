@@ -15,17 +15,17 @@ const THEME_OPTIONS: ReadonlyArray<{
   {
     value: "CLASSIC",
     label: "Classic",
-    description: "Centered serif layout with champagne gold dividers and framed schedule cards.",
+    description: "A floral monogram, arched portrait and a formal order of celebrations.",
   },
   {
     value: "MINIMAL",
     label: "Minimal",
-    description: "Airy asymmetric editorial grid with crisp hairline borders and calm spacing.",
+    description: "A wide photograph and a simple schedule with the dates alongside each event.",
   },
   {
     value: "MODERN",
     label: "Modern",
-    description: "Deep forest green split hero banner with two-column event schedule cards.",
+    description: "A forest green introduction beside your photograph and a two-column itinerary.",
   },
 ];
 

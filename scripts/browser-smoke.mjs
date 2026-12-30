@@ -79,6 +79,11 @@ try {
         return document.documentElement.scrollWidth - window.innerWidth;
       });
       assert.ok(overflow <= 1, path + " overflows by " + overflow + "px at " + width);
+      if (!suffix) {
+        const firstEvent = await page.locator("main time").first().boundingBox();
+        assert.ok(firstEvent && firstEvent.y + firstEvent.height <= 640, "First ceremony below the fold at " + width);
+        await page.getByRole("link", { name: "View tasks" }).waitFor();
+      }
       if (suffix === "/settings/members") {
         const fits = await page.locator("table").evaluateAll(tables => tables.length > 0 &&
           tables.every(table => table.scrollWidth <= table.parentElement.clientWidth + 1));

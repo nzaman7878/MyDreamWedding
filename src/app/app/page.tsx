@@ -62,8 +62,8 @@ export default async function DashboardPage() {
   ] as const;
 
   return (
-    <div className="flex w-full flex-col gap-lg [overflow-wrap:anywhere]">
-      <section className="relative isolate flex flex-wrap items-center justify-between gap-base overflow-hidden rounded-md bg-primary p-lg text-white sm:px-xl sm:py-10">
+    <div className="flex w-full flex-col gap-base sm:gap-lg [overflow-wrap:anywhere]">
+      <section className="relative isolate flex flex-wrap items-center justify-between gap-sm sm:gap-base overflow-hidden rounded-md bg-primary p-base text-white sm:px-xl sm:py-10">
         <Pavilion className="absolute bottom-0 right-0 -z-10 w-[31%] text-accent opacity-60 sm:hidden xl:left-1/2 xl:block xl:-translate-x-1/2" />
         <div className="xl:max-w-[35%]">
           <h1 className="font-editorial text-4xl font-medium leading-tight sm:text-5xl">{displayTitle}</h1>
@@ -71,13 +71,14 @@ export default async function DashboardPage() {
             {locationParts ? `${dateLabel} · ${locationParts}` : dateLabel}
           </p>
         </div>
-        <div className="max-sm:max-w-[66%] sm:text-right">
-          <p className="font-editorial text-4xl font-medium italic lining-nums sm:text-5xl">{countdownText.value}</p>
-          <p className="text-sm text-surface-muted">{countdownText.caption}</p>
+        <div className="max-sm:flex max-sm:w-full max-sm:flex-wrap max-sm:items-baseline max-sm:gap-x-sm max-sm:pr-[24%] sm:text-right">
+          <p className="font-editorial text-3xl font-medium italic lining-nums sm:text-5xl">{countdownText.value}</p>
+          <p className="text-sm text-surface-muted"><span className="max-sm:sr-only">{countdownText.caption}</span>
+            {countdown.daysRemaining > 0 && <span className="sm:hidden" aria-hidden="true">to go</span>}</p>
         </div>
       </section>
 
-      <nav aria-label="Planning progress" className="grid grid-cols-2 gap-y-base border-b border-outline-strong pb-lg md:grid-cols-4">
+      <nav aria-label="Planning progress" className="grid grid-cols-2 gap-y-md border-b border-outline-strong pb-base md:grid-cols-4">
         {stats.map(([label, value, href]) => (
           <Link key={label} href={href} className="group pl-md even:border-l md:border-l border-outline-strong md:first:border-0">
             <span className="block text-sm text-on-surface-secondary group-hover:underline">{label}</span>
@@ -88,20 +89,18 @@ export default async function DashboardPage() {
         ))}
       </nav>
       <div className="flex flex-wrap items-center justify-between gap-md">
-        <Link className="inline-flex min-h-11 items-center gap-lg rounded-sm bg-primary px-base text-sm font-semibold text-white hover:bg-primary-hover" href={nextStep[1]}>
+        <Link className="inline-flex min-h-11 items-center justify-between max-sm:w-full gap-lg rounded-sm bg-primary px-base text-sm font-semibold text-white hover:bg-primary-hover" href={nextStep[1]}>
           {nextStep[0]} <span aria-hidden="true">→</span>
         </Link>
-        <Link className="inline-flex min-h-11 items-center text-sm font-medium hover:underline" href="/app/vendors">
-          {summary.vendors} {summary.vendors === 1 ? "vendor" : "vendors"} · Manage vendors
-        </Link>
+        <p className="text-sm text-on-surface-secondary tabular-nums">RSVPs · {rsvps.attending} attending · {rsvps.pending} pending · {rsvps.notAttending} declined</p>
       </div>
       <div className="grid gap-xl lg:grid-cols-2">
           <section className="min-w-0">
             <div className="flex items-center justify-between gap-base border-b border-outline-strong pb-sm">
-              <h2 className="font-editorial text-3xl font-semibold leading-8 text-on-surface">
+              <h2 className="font-editorial text-2xl sm:text-3xl font-semibold leading-8 text-on-surface">
                 Celebrations
               </h2>
-              <Link href="/app/events" className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline">
+              <Link href="/app/events" className="inline-flex min-h-11 shrink-0 items-center text-sm font-medium text-primary hover:underline">
                 {overview.summary.events === 1
                   ? "View 1 event"
                   : overview.summary.events > 1
@@ -137,7 +136,7 @@ export default async function DashboardPage() {
                       <p className="text-base font-semibold leading-5 text-on-surface">
                         {event.name}
                       </p>
-                      <p className="text-[13px] leading-5 tabular-nums text-on-surface-secondary">
+                      <p className="text-sm leading-5 tabular-nums text-on-surface-secondary">
                         {formatWeddingTime(event.startsAt, wedding.timeZone)}
                         {event.venueName ? ` · ${event.venueName}` : ""}
                       </p>
@@ -150,11 +149,9 @@ export default async function DashboardPage() {
 
           <section className="min-w-0">
             <div className="flex items-center justify-between gap-base border-b border-outline-strong pb-sm">
-              <h2 className="font-editorial text-3xl font-semibold leading-8 text-on-surface">Family checklist</h2>
-              <Link href="/app/tasks" className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline">
-                {overview.summary.tasks.total > 0
-                  ? `${overview.summary.tasks.completed} / ${overview.summary.tasks.total} completed`
-                  : "Manage tasks"}
+              <h2 className="font-editorial text-2xl sm:text-3xl font-semibold leading-8 text-on-surface">Family checklist</h2>
+              <Link href="/app/tasks" className="inline-flex min-h-11 shrink-0 items-center text-sm font-medium text-primary hover:underline">
+                View tasks
               </Link>
             </div>
             {overview.upcomingTasks.length === 0 ? (
@@ -202,7 +199,7 @@ export default async function DashboardPage() {
                           {task.title}
                         </p>
                         <p
-                          className={`text-[13px] leading-5 tabular-nums ${
+                          className={`text-sm leading-5 tabular-nums ${
                             overdue ? "font-medium text-error" : "text-on-surface-secondary"
                           }`}
                         >
@@ -228,7 +225,9 @@ export default async function DashboardPage() {
           </section>
         </div>
       <div className="flex flex-wrap items-center justify-between gap-sm border-t border-outline text-sm text-on-surface-secondary">
-        <p>RSVPs · {rsvps.attending} attending · {rsvps.pending} pending · {rsvps.notAttending} declined</p>
+        <Link className="inline-flex min-h-11 items-center text-sm font-medium hover:underline" href="/app/vendors">
+          {summary.vendors} {summary.vendors === 1 ? "vendor" : "vendors"} · Manage vendors
+        </Link>
         <Link href="/app/settings/wedding" className="inline-flex min-h-11 items-center hover:underline">Edit Wedding Details</Link>
       </div>
     </div>

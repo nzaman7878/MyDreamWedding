@@ -144,9 +144,9 @@ describe("GuestsManager", () => {
     });
 
     fireEvent.click(screen.getByText(/More/));
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete Vikram Patel" }));
     expect(screen.getByText("Invalidates invite link.")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Confirm Delete" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm Delete for Vikram Patel" }));
 
     await waitFor(() => {
       expect(screen.getByText('Deleted "Vikram Patel".')).toBeTruthy();
@@ -188,7 +188,7 @@ describe("GuestsManager", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Share" }));
+    fireEvent.click(screen.getByRole("button", { name: "Share invitation for Vikram Patel" }));
 
     await waitFor(() => {
       expect(screen.getByText("Share invitation for Vikram Patel")).toBeTruthy();

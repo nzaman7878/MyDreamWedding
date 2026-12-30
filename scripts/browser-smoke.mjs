@@ -98,7 +98,7 @@ try {
         assert.ok(metrics.overflow <= 1, path + " requires horizontal scrolling");
       }
       if (width === 390 && suffix === "/guests") {
-        const share = page.getByRole("button", { name: "Share", exact: true });
+        const share = page.getByRole("button", { name: "Share invitation for Kavita & Arjun Sharma", exact: true });
         await share.click();
         const sheet = page.getByRole("dialog", { name: /Share invitation/ });
         await sheet.waitFor();

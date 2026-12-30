@@ -881,7 +881,7 @@ export function GuestsManager({
                             size="sm"
                             onClick={() => setConfirmDeleteId(null)}
                           >
-                            Cancel
+                            Cancel <span className="sr-only">deletion of {guest.name}</span>
                           </Button>
                           <Button
                             variant="destructive"
@@ -889,7 +889,7 @@ export function GuestsManager({
                             isLoading={busyId === guest.id}
                             onClick={() => void handleDelete(guest)}
                           >
-                            Confirm Delete
+                            Confirm Delete <span className="sr-only">for {guest.name}</span>
                           </Button>
                         </div>
                       ) : (
@@ -907,7 +907,7 @@ export function GuestsManager({
                                 })
                               }
                             >
-                              Send Invite
+                              Send Invite <span className="sr-only">to {guest.name}</span>
                             </Button>
                           ) : null}
                           <Button
@@ -920,10 +920,10 @@ export function GuestsManager({
                               void handleOpenShare(guest);
                             }}
                           >
-                            Share
+                            Share <span className="sr-only">invitation for {guest.name}</span>
                           </Button>
                           <details>
-                            <summary className="min-h-11 cursor-pointer px-sm py-md font-medium text-primary">More</summary>
+                            <summary className="min-h-11 cursor-pointer px-sm py-md font-medium text-primary">More <span className="sr-only">actions for {guest.name}</span></summary>
                             {guest.email && guest.rsvpStatus === "PENDING" ? (
                               <Button
                                 variant="ghost"
@@ -937,18 +937,18 @@ export function GuestsManager({
                                   })
                                 }
                               >
-                                Remind
+                                Remind <span className="sr-only">{guest.name}</span>
                               </Button>
                             ) : null}
                             <Button variant="outline" size="sm" onClick={() => openEdit(guest)}>
-                              Edit
+                              Edit <span className="sr-only">{guest.name}</span>
                             </Button>
                             <Button
                               variant="ghost"
                               size="sm"
                               onClick={() => setConfirmDeleteId(guest.id)}
                             >
-                              Delete
+                              Delete <span className="sr-only">{guest.name}</span>
                             </Button>
                           </details>
                         </div>

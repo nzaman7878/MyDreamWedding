@@ -4,18 +4,12 @@ import { useState, type FormEvent } from "react";
 import {
   Badge,
   Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
   EmptyState,
   InputField,
   SelectField,
   TextAreaField,
 } from "@/components/ui";
-import { formatWeddingDate, formatWeddingTime } from "@/lib/format";
+import { timeZoneLabel, formatWeddingDate, formatWeddingTime } from "@/lib/format";
 import { isoToZonedDateAndTime, zonedDateTimeToIso } from "@/lib/timezone";
 import type { EventType } from "@/modules/events/models";
 import type { EventSummary } from "@/modules/events/service";
@@ -264,18 +258,11 @@ export function EventsManager({
   }
 
   return (
-    <div className="flex flex-col gap-xl">
-      <div className="flex flex-wrap items-start justify-between gap-base border-b border-outline pb-lg">
+    <div className="flex flex-col gap-lg">
+      <div className="flex flex-wrap items-center justify-between gap-base">
         <div>
-          <p className="mb-xs text-xs font-medium uppercase leading-4 tracking-[0.14em] text-on-surface-secondary">
-            Planning
-          </p>
-          <h1 className="font-editorial text-[32px] font-medium leading-[38px] text-on-surface md:text-[38px] md:leading-[44px]">
-            Wedding Events
-          </h1>
-          <p className="mt-xs text-sm leading-[22px] text-on-surface-secondary">
-            All dates and times are shown in <span className="font-medium text-on-surface">{timeZone}</span>.
-          </p>
+          <h1 className="font-editorial text-4xl font-semibold">Wedding Events</h1>
+          <p className="mt-xs text-sm text-on-surface-secondary">All times in {timeZoneLabel(timeZone)}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-sm">
@@ -334,6 +321,7 @@ export function EventsManager({
 
           <div className="grid grid-cols-1 gap-base sm:grid-cols-2">
             <InputField
+              autoFocus
               label="Event name"
               name="name"
               placeholder="Mehendi Afternoon"
@@ -460,7 +448,7 @@ export function EventsManager({
           </div>
         </div>
       ) : (
-        <div className="flex flex-col gap-base">
+        <ol className="border-t border-outline-strong">
           {events.map((item) => {
             const isArchived = item.archivedAt !== null;
             const dateLabel = formatWeddingDate(item.startsAt, timeZone);
@@ -468,25 +456,25 @@ export function EventsManager({
             const endTimeLabel = item.endsAt ? formatWeddingTime(item.endsAt, timeZone) : null;
 
             return (
-              <Card key={item.id} className={isArchived ? "opacity-75" : undefined}>
-                <CardHeader>
-                  <div>
-                    <CardTitle>{item.name}</CardTitle>
-                    <CardDescription className="mt-0.5 tabular-nums">
-                      {dateLabel} · {startTimeLabel}
-                      {endTimeLabel ? ` – ${endTimeLabel}` : ""}
-                    </CardDescription>
+              <li key={item.id} className="grid grid-cols-[3.75rem_minmax(0,1fr)] items-start gap-x-lg border-b border-outline sm:grid-cols-[5rem_minmax(0,1fr)_auto]">
+                <div className="relative row-span-2 sm:row-span-1 h-full border-r border-outline-strong py-lg pr-base text-center text-primary" aria-hidden="true">
+                  <span className="absolute -right-[5px] top-9 size-[9px] rotate-45 border border-accent bg-surface" />
+                  <span className="block font-editorial text-4xl font-semibold leading-none lining-nums">{dateLabel.split(" ")[0]}</span>
+                  <span className="text-sm font-medium">{dateLabel.split(" ")[1]?.slice(0, 3)}</span>
+                </div>
+                <div className="min-w-0 pt-lg [overflow-wrap:anywhere] sm:pb-lg">
+                  <div className="flex flex-wrap items-center gap-sm">
+                    <h2 className="font-editorial text-3xl font-semibold text-primary">{item.name}</h2>
+                    {item.type && TYPE_LABELS[item.type].toLowerCase() !== item.name.toLowerCase() ?
+                      <Badge variant="primary">{TYPE_LABELS[item.type]}</Badge> : null}
+                    {isArchived && <Badge variant="neutral">Archived</Badge>}
                   </div>
-                  <div className="flex items-center gap-xs">
-                    {item.type ? (
-                      <Badge variant="primary">{TYPE_LABELS[item.type]}</Badge>
-                    ) : null}
-                    {isArchived ? <Badge variant="neutral">Archived</Badge> : null}
-                  </div>
-                </CardHeader>
-
+                  <time dateTime={item.startsAt} className="my-xs block text-sm font-medium tabular-nums">
+                    {dateLabel} · {startTimeLabel}
+                    {endTimeLabel ? ` – ${endTimeLabel}` : ""}
+                  </time>
                 {(item.venueName || item.address || item.dressCode || item.description) ? (
-                  <CardContent className="flex flex-col gap-xs text-sm text-on-surface-secondary">
+                  <div className="flex flex-col gap-xs text-sm text-on-surface-secondary">
                     {item.venueName || item.address ? (
                       <p>
                         <span className="font-medium text-on-surface">Venue:</span>{" "}
@@ -500,12 +488,12 @@ export function EventsManager({
                       </p>
                     ) : null}
                     {item.description ? <p>{item.description}</p> : null}
-                  </CardContent>
+                  </div>
                 ) : null}
 
-                {!isArchived ? (
-                  <CardFooter>
-                    {confirmArchiveId === item.id ? (
+                </div>
+                <div className="col-start-2 flex flex-wrap items-center gap-sm pb-base pt-sm sm:col-start-3 sm:max-w-[18rem] sm:justify-end sm:self-center sm:py-lg">
+                  {!isArchived && (confirmArchiveId === item.id ? (
                       <div className="flex flex-wrap items-center gap-sm">
                         <span
                           role={item.invitedGuestCount && item.invitedGuestCount > 0 ? "alert" : undefined}
@@ -552,13 +540,12 @@ export function EventsManager({
                           Archive
                         </Button>
                       </>
-                    )}
-                  </CardFooter>
-                ) : null}
-              </Card>
+                    ))}
+                </div>
+              </li>
             );
           })}
-        </div>
+        </ol>
       )}
     </div>
   );

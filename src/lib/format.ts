@@ -78,3 +78,7 @@ export function formatWeddingTime(input: Date | string, timeZone = "Asia/Kolkata
 export function formatWeddingDateTime(input: Date | string, timeZone = "Asia/Kolkata"): string {
   return `${formatWeddingDate(input, timeZone)} · ${formatWeddingTime(input, timeZone)}`;
 }
+
+export function timeZoneLabel(timeZone: string) {
+  return timeZone === "Asia/Kolkata" ? "IST" : timeZone.replaceAll("_", " ");
+}
